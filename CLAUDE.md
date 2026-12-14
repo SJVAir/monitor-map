@@ -2,6 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Deferred work and notes
+
+- **`DEFERRED.md`** holds everything deferred or ruled out here. When something is deferred, in a spec,
+  a review or the code, add it in the same change, with why and what should trigger revisiting it.
+  Entries leave only by being done, or dropped by the user. Search it for due triggers before
+  starting work.
+- **`docs/working-notes.md`** has the testing, WebKit, phone and popup lessons that aren't clear from
+  the code. Read the part that covers what you're changing.
+
 ## Commands
 
 ```bash

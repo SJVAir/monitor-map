@@ -1,0 +1,77 @@
+# Working notes
+
+Things that cost time while building monitor-map and that the code doesn't say on its own.
+`CLAUDE.md` has the architecture and the binding rules. Add a note here when something would catch
+the next person too. map-sdk's `docs/working-notes.md` covers the map library itself.
+
+## Browser specs
+
+- **The toolbar measures itself a frame late.** Wait a few animation frames before asserting that
+  it's wide or narrow. A poll for "no options button" passes before the first measurement, whatever
+  the code does.
+- **Park the pointer in any spec that clicks near the toolbar** (`tests/browser/park-pointer.ts`).
+  The real mouse stays where the last click left it, and opens a dropdown drawn under it later.
+- **`elementFromPoint` skips inert elements.** Lift `inert` for the check when testing what is
+  painted on top, and put it back after.
+- **A stand-in for a map popup needs a `.maplibregl-popup-content` child.** MapLibre gives
+  `.maplibregl-popup` itself `pointer-events: none`, so a probe passes through it.
+- **`ToolbarHarness` shows message keys as labels,** which are wider than the real ones. Pass
+  `english` when a spec depends on widths. `options-toolbar.test.ts` relies on the keys.
+- **Toolbar triggers sit 1px lower than what's in the toolbar's search slot,** because of their
+  group's border. Check that two things share a row by overlap, not by equal tops.
+- **`render()`'s queries cover only the render container.** For an element that an action moves
+  elsewhere, use page-level queries.
+- **Render the real `MapView` with `active={false}`** to test layout without WebGL or a key.
+
+## WebKit
+
+- **CI's `webkit` job runs the browser specs with `VITEST_BROWSER=webkit`.** If WebKit can't start on
+  your machine, run them in the Playwright image that matches the installed version. The repo mount
+  already holds `node_modules`; a second mount for it fails.
+
+  ```bash
+  podman run --rm --ipc=host --network host -e VITEST_BROWSER=webkit \
+    -v "$PWD":/work:Z -w /work mcr.microsoft.com/playwright:v<version>-noble \
+    npx vitest run --project browser
+  ```
+
+- **Read counters before the click, not after.** WebKit can finish the chart's resize rebuild before
+  the next assertion.
+- **WebKit lacks some Chromium DOM APIs.** `Element.moveBefore` broke the monitor chart there
+  (#143). Test for the API and keep a fallback.
+
+## Phones and popups
+
+- **In a Playwright phone test, do every step with `tap()`.** One `click()` leaves an emulated mouse
+  over a control. Chrome then fires `mouseout` after a later tap, which hides touch-hover bugs.
+- **MapLibre's popup focuses its first focusable element when it opens.** If that element is
+  off-screen, the map's container scrolls, and earlier position readings are wrong. The station popup
+  sets `focusAfterOpen: false` and focuses later with `preventScroll`.
+- **A popup with `closeOnClick` can fire `close` twice** when a feature click replaces it in the same
+  click. Listen with `once("close")`.
+
+## Svelte
+
+- **An error thrown in an action while mounting delays other effects.** Svelte stops that flush, so
+  effects still waiting run only at the next one. That left the monitor chart loading for up to a
+  minute on phones. Reproduce it by opening the panel inside the app, not by loading its URL.
+
+## Comparing with another version
+
+`scripts/compare/compare.mjs` builds a page of paired screenshots. Its header lists the options.
+
+- **`--states a,b,c` retakes only those states.** It isn't in the header. States run in order on one
+  page, so include the ones that set them up.
+- **Start both sides on the same pollutant.** The default is a server setting that changes by season.
+- **`--local` needs a monitor-map dev server,** not a built widget. The script reaches the map through
+  Vite's module paths.
+- **Read the log for `FAILED` lines,** not only the exit code.
+- **When only one side shows a bug, suspect the script first.** Its mouse moves once landed on a
+  monitor and left a tooltip open.
+- **Close popups before a step that clicks the map.** The script finds features in the map and
+  doesn't see what covers them.
+- **Keep live values out of the notes** (readings, times, fire power). They're out of date by the
+  next run.
+- **To keep an old page, copy its image folder and rewrite the paths in the HTML.** Otherwise the
+  copy shows the newest screenshots.
+- **`npm run lint` stops at Prettier on untracked compare output.** Run `npx eslint .` separately.
