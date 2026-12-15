@@ -15,6 +15,7 @@ describe("DRAW_ORDER", () => {
 			"hms-fire",
 			"collocation-sites",
 			"monitors",
+			"weather-stations",
 			"ev-l2",
 			"ev-l3"
 		]);
@@ -64,5 +65,21 @@ describe("wantedPlugins", () => {
 
 	it("adds wind while it is on", () => {
 		expect(wantedPlugins(options({ wind: true }), true, "pm25").has("wind")).toBe(true);
+	});
+
+	it("adds weather stations while they are on, even with monitors off", () => {
+		expect(
+			wantedPlugins(options({ weatherStations: true }), true, "pm25").has("weather-stations")
+		).toBe(true);
+		expect(
+			wantedPlugins(options({ weatherStations: true }), false, null).has("weather-stations")
+		).toBe(true);
+		expect(wantedPlugins(options(), true, "pm25").has("weather-stations")).toBe(false);
+	});
+
+	it("draws weather stations above wind and monitors, below EV", () => {
+		expect(beforeId("wind", new Set(["weather-stations"]))).toBe("weather-stations");
+		expect(beforeId("monitors", new Set(["weather-stations", "ev-l2"]))).toBe("weather-stations");
+		expect(beforeId("weather-stations", new Set(["monitors", "ev-l3"]))).toBe("ev-l3");
 	});
 });

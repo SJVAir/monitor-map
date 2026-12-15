@@ -10,5 +10,7 @@ export const OPTION_DEFAULTS: OptionValues = {
 	evStations: false,
 	"ev:lvl2": true,
 	"ev:lvl3": true,
-	wind: false
+	wind: false,
+	weatherStations: false,
+	"weatherStations:reading": "temperature"
 };
