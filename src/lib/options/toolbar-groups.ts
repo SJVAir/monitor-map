@@ -27,6 +27,12 @@ export interface ToolbarIcons {
 	reset: OptionIcon;
 	evLevel2: OptionIcon;
 	evLevel3: OptionIcon;
+	weatherStations: OptionIcon;
+	weatherTemperature: OptionIcon;
+	weatherHumidity: OptionIcon;
+	weatherDewpoint: OptionIcon;
+	weatherWind: OptionIcon;
+	weatherPrecipitation: OptionIcon;
 }
 
 /** The metadata's monitor types, sorted by label. */
@@ -51,13 +57,14 @@ export function buildToolbar(input: {
 	monitors: MonitorsOptions;
 	settings: OptionsPreset;
 	hms: { row: OptionCheckbox; defaults: OptionValues };
+	weather: { row: OptionCheckbox; defaults: OptionValues };
 	meta: MonitorsMeta | null;
 	selection: string | null;
 	layersLabel: string;
 	overlaysLabel: string;
 	icons: ToolbarIcons;
 }): OptionsPreset {
-	const { icons, meta, selection, hms, settings } = input;
+	const { icons, meta, selection, hms, weather, settings } = input;
 	const pollutants = mapPollutants(meta);
 	const monitors = input.monitors.groups({
 		types: monitorTypes(meta),
@@ -94,7 +101,8 @@ export function buildToolbar(input: {
 					{ kind: "checkbox", id: "ev:lvl2", label: "Level 2", icon: icons.evLevel2 },
 					{ kind: "checkbox", id: "ev:lvl3", label: "Level 3", icon: icons.evLevel3 }
 				]
-			}
+			},
+			weather.row
 		]
 	};
 	const overlaysDefaults: OptionValues = { wind: false };
@@ -110,6 +118,7 @@ export function buildToolbar(input: {
 	const defaults: OptionValues = {
 		...monitors.defaults,
 		...hms.defaults,
+		...weather.defaults,
 		...settings.defaults,
 		...layersDefaults,
 		...overlaysDefaults

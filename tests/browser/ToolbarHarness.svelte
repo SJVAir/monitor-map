@@ -17,9 +17,11 @@
 		withSearch?: boolean;
 		/** map-sdk's English labels, for real widths; without it, labels are the message keys. */
 		english?: boolean;
+		/** Called with each reading passed to the weather store. */
+		onreading?: (reading: string) => void;
 	}
 
-	let { onchanged, withSearch = false, english = false }: Props = $props();
+	let { onchanged, withSearch = false, english = false, onreading }: Props = $props();
 	const messages: Record<string, string> = en;
 
 	const icon: OptionIcon = { svg: "<svg></svg>" };
@@ -41,7 +43,13 @@
 			"theme",
 			"reset",
 			"evLevel2",
-			"evLevel3"
+			"evLevel3",
+			"weatherStations",
+			"weatherTemperature",
+			"weatherHumidity",
+			"weatherDewpoint",
+			"weatherWind",
+			"weatherPrecipitation"
 		].map((k) => [k, icon])
 	) as unknown as ToolbarIcons;
 
@@ -105,7 +113,13 @@
 		}
 	};
 
-	const toolbar = createMonitorMapToolbar(map, manager, icons);
+	const weather = {
+		setReading(reading: string) {
+			onreading?.(reading);
+		}
+	};
+
+	const toolbar = createMonitorMapToolbar(map, manager, icons, weather);
 
 	function onchange(next: OptionValues, changed: string[]) {
 		toolbar.onchange(next, changed);

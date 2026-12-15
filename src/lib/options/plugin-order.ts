@@ -7,6 +7,7 @@ export const DRAW_ORDER = [
 	"hms-fire",
 	"collocation-sites",
 	"monitors",
+	"weather-stations",
 	"ev-l2",
 	"ev-l3"
 ] as const;
@@ -34,6 +35,7 @@ export function wantedPlugins(
 		if (values.collocationSites === true && pollutant === "pm25") wanted.add("collocation-sites");
 		wanted.add("monitors");
 	}
+	if (values.weatherStations === true) wanted.add("weather-stations");
 	if (values.evStations === true) {
 		if (values["ev:lvl2"] === true) wanted.add("ev-l2");
 		if (values["ev:lvl3"] === true) wanted.add("ev-l3");

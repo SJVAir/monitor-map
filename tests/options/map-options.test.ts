@@ -11,7 +11,11 @@ beforeEach(async () => {
 const DEFAULTS = { wind: false, clustered: true, "ev:lvl2": true };
 
 function targets() {
-	return { manager: { setPollutant: vi.fn() }, basemap: { select: vi.fn() } };
+	return {
+		manager: { setPollutant: vi.fn() },
+		basemap: { select: vi.fn() },
+		weather: { setReading: vi.fn() }
+	};
 }
 
 describe("typeOn", () => {
@@ -64,13 +68,36 @@ describe("applyOptionChange", () => {
 
 	it("writes every key of a reset-shaped change", () => {
 		const t = targets();
-		const next = { ...DEFAULTS, basemap: "streets", pollutant: "pm25" };
+		const next = {
+			...DEFAULTS,
+			basemap: "streets",
+			pollutant: "pm25",
+			"weatherStations:reading": "temperature"
+		};
 		m.applyOptionChange(next, Object.keys(next), t);
 		for (const [key, value] of Object.entries(DEFAULTS)) {
 			expect(m.mapOptions[key]).toBe(value);
 		}
 		expect(m.mapOptions.basemap).toBe("streets");
 		expect(t.manager.setPollutant).toHaveBeenCalledWith("pm25");
+		expect(t.weather.setReading).toHaveBeenCalledWith("temperature");
+	});
+
+	it("passes a reading to the weather store, even with the layer off", () => {
+		const t = targets();
+		m.applyOptionChange(
+			{ weatherStations: false, "weatherStations:reading": "humidity" },
+			["weatherStations:reading"],
+			t
+		);
+		expect(t.weather.setReading).toHaveBeenCalledWith("humidity");
+		expect(m.mapOptions["weatherStations:reading"]).toBe("humidity");
+	});
+
+	it("ignores a reading the store doesn't have", () => {
+		const t = targets();
+		m.applyOptionChange({ "weatherStations:reading": "pressure" }, ["weatherStations:reading"], t);
+		expect(t.weather.setReading).not.toHaveBeenCalled();
 	});
 });
 

@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { hmsOptions, monitorsOptions, settingsGroup, type MapContext } from "@sjvair/map-sdk";
+import {
+	hmsOptions,
+	monitorsOptions,
+	settingsGroup,
+	weatherStationsOptions,
+	type MapContext
+} from "@sjvair/map-sdk";
 import type { MonitorsMeta } from "@sjvair/sdk";
 import { buildToolbar, type ToolbarIcons } from "$lib/options/toolbar-groups";
 
@@ -45,6 +51,7 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		monitors: monitorsOptions(map),
 		settings: settingsGroup(map),
 		hms: hmsOptions(map),
+		weather: weatherStationsOptions(map),
 		meta,
 		selection: "pm25",
 		layersLabel: "Layers",
@@ -58,6 +65,8 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		collocationSites: false,
 		clustered: true,
 		fireAndSmoke: true,
+		weatherStations: false,
+		"weatherStations:reading": "temperature",
 		evStations: false,
 		"ev:lvl2": true,
 		"ev:lvl3": true,

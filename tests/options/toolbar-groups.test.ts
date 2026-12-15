@@ -31,7 +31,13 @@ const iconKeys = [
 	"theme",
 	"reset",
 	"evLevel2",
-	"evLevel3"
+	"evLevel3",
+	"weatherStations",
+	"weatherTemperature",
+	"weatherHumidity",
+	"weatherDewpoint",
+	"weatherWind",
+	"weatherPrecipitation"
 ] as const;
 const icons = Object.fromEntries(
 	iconKeys.map((k) => [k, { svg: `<svg data-icon="${k}"/>` }])
@@ -70,6 +76,10 @@ const hms = {
 	row: { kind: "checkbox" as const, id: "fireAndSmoke", label: "Fire & Smoke" },
 	defaults: { fireAndSmoke: true }
 };
+const weather = {
+	row: { kind: "checkbox" as const, id: "weatherStations", label: "Weather Stations" },
+	defaults: { weatherStations: false, "weatherStations:reading": "temperature" }
+};
 const meta = {
 	monitors: {},
 	available_pollutants: ["o3", "pm25", "pm10"],
@@ -82,6 +92,7 @@ function build(m: MonitorsMeta | null, selection: string | null = "pm25") {
 		monitors: fake.monitors,
 		settings,
 		hms,
+		weather,
 		meta: m,
 		selection,
 		layersLabel: "Layers",
@@ -174,9 +185,10 @@ describe("buildToolbar", () => {
 		expect(overlays.icon).toBe(icons.overlays);
 	});
 
-	it("puts Fire & Smoke, then EV Chargers with its levels, in Layers", () => {
+	it("puts Fire & Smoke, then EV Chargers with its levels, then Weather Stations, in Layers", () => {
 		const layers = build(meta).toolbar.groups[2];
-		expect(layers.rows).toHaveLength(2);
+		expect(layers.rows).toHaveLength(3);
+		expect(layers.rows[2]).toBe(weather.row);
 		const ev = layers.rows[1] as OptionCheckbox;
 		expect(ev).toMatchObject({
 			kind: "checkbox",
@@ -203,6 +215,8 @@ describe("buildToolbar", () => {
 			pollutant: "pm25",
 			"type:airnow": true,
 			fireAndSmoke: true,
+			weatherStations: false,
+			"weatherStations:reading": "temperature",
 			basemap: "streets",
 			evStations: false,
 			"ev:lvl2": true,
