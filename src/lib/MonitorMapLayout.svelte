@@ -14,6 +14,7 @@
 		FlameIcon,
 		LayersIcon,
 		MapIcon,
+		Navigation2Icon,
 		NetworkIcon,
 		RadioTowerIcon,
 		RotateCcwIcon,
@@ -312,7 +313,7 @@
 {#snippet weatherTemperatureIcon()}<ThermometerIcon size={18} color="#ff4500" />{/snippet}
 {#snippet weatherHumidityIcon()}<DropletsIcon size={18} color="#1e90ff" />{/snippet}
 {#snippet weatherDewpointIcon()}<DropletIcon size={18} color="#4682b4" />{/snippet}
-{#snippet weatherWindIcon()}<WindIcon size={18} color="#1e90ff" />{/snippet}
+{#snippet weatherWindIcon()}<Navigation2Icon size={18} color="#6a51a3" />{/snippet}
 {#snippet weatherPrecipitationIcon()}<CloudRainIcon size={18} color="#4682b4" />{/snippet}
 {#snippet overlaysIcon()}<SquareStackIcon size={20} color="#708090" />{/snippet}
 {#snippet windIcon()}<WindIcon size={18} color="#1e90ff" />{/snippet}
