@@ -68,6 +68,12 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **`package.json` and the lockfile stay on the published pins until the releases exist.** CI
   installs from the registry, so a pull request on unreleased versions can't pass until they are
   pinned.
+- **Dev builds always call `http://localhost:8000`** (`src/main.ts`). To view against a sjvair.com
+  branch served on another port, a Vite `server.proxy` alone does nothing: that call must change
+  too. A local, uncommitted Vite config that merges the real one, proxies `/api` to the other port,
+  and rewrites that `setOrigin` call to `window.location.origin` does both. Without it the page
+  talks to whatever runs on :8000 (e.g. "Weather station data isn't available right now" when that
+  server lacks the endpoints).
 
 ## Weather stations
 
