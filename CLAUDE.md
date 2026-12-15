@@ -23,6 +23,7 @@ work around it here with CSS overrides or their internals.
   release, running `npm publish` and starting `release-package.yml` by hand all publish to npm. One
   yes never carries over to the next release, even later in the same session or as the natural next
   step of a task. Stop, ask, and wait.
+- **No PR just for a version bump.** The bump goes in the PR that carries the work.
 - **Never hardcode, print or commit a key.**
 - **Don't break existing hosts.** sjvair.com and the mobile app use the package entries below.
 
