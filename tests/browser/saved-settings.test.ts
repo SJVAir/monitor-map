@@ -249,6 +249,32 @@ describe("saved settings in the toolbar", () => {
 		expect(valuesAt(items, ANON_KEY)).toEqual({ wind: true });
 		expect(storage.setItem.mock.calls.some(([key]) => key === ANON_KEY)).toBe(false);
 	});
+
+	it("doesn't set the default pollutant in between on a switch to a saved one", async () => {
+		const { onsetpollutant, trigger } = await setup({
+			[ANON_KEY]: { pollutant: "o3" },
+			[settingsKey(USER_8)]: { pollutant: "none" }
+		});
+		await expect.poll(() => trigger("Ozone")).toBeTruthy();
+		onsetpollutant.mockClear();
+
+		setUser(USER_8);
+		await expect.poll(() => monitorsDisplay.monitorsOn).toBe(false);
+		expect(onsetpollutant).not.toHaveBeenCalled();
+	});
+
+	it("puts the default pollutant back on a switch to an entry without one", async () => {
+		const { onsetpollutant, trigger } = await setup({
+			[ANON_KEY]: { pollutant: "o3" },
+			[settingsKey(USER_8)]: { wind: true }
+		});
+		await expect.poll(() => trigger("Ozone")).toBeTruthy();
+		onsetpollutant.mockClear();
+
+		setUser(USER_8);
+		await expect.poll(() => mapOptions.wind).toBe(true);
+		expect(onsetpollutant.mock.calls).toEqual([["pm25"]]);
+	});
 });
 
 describe("without saved settings", () => {

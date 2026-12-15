@@ -19,7 +19,7 @@ import {
 	monitorsDisplay,
 	toolbarValues
 } from "./option-values.svelte.js";
-import { currentSelection } from "./pollutant-param";
+import { currentSelection, parsePollutantParam } from "./pollutant-param";
 import { buildToolbar, type ToolbarIcons } from "./toolbar-groups";
 
 export interface MonitorMapToolbar {
@@ -121,11 +121,16 @@ export function createMonitorMapToolbar(
 
 	/** Shows the current person's entry, after putting the previous one's keys back. Never saves. */
 	function applySaved(store: SavedSettings, skipPollutant: boolean) {
-		if (appliedSettings.key !== null) backToDefaults(appliedSettings.keys);
 		// Reads before anything can save under the new key: a first sign-in copies here.
 		const entry = store.read();
 		const keys = Object.keys(entry);
 		notApplied = skipPollutant && "pollutant" in entry ? ["pollutant"] : [];
+		// A pollutant the entry sets isn't put back to the default first: that would fetch twice.
+		const setsPollutant =
+			!notApplied.includes("pollutant") && parsePollutantParam(entry.pollutant) !== null;
+		if (appliedSettings.key !== null) {
+			backToDefaults(appliedSettings.keys.filter((key) => !(setsPollutant && key === "pollutant")));
+		}
 		applyOptionChange(
 			entry,
 			keys.filter((key) => !notApplied.includes(key)),
