@@ -2,10 +2,12 @@ import {
 	hmsOptions,
 	monitorsOptions,
 	settingsGroup,
+	weatherStationsOptions,
 	type MapContext,
 	type OptionsPreset,
 	type OptionValues
 } from "@sjvair/map-sdk";
+import type { WeatherStationsStore } from "@sjvair/map-sdk/stores";
 import type { MonitorsManager } from "$lib/monitors/monitors.svelte.js";
 import {
 	applyOptionChange,
@@ -32,11 +34,20 @@ export interface MonitorMapToolbar {
 export function createMonitorMapToolbar(
 	map: MapContext,
 	manager: Pick<MonitorsManager, "pollutant" | "meta" | "setPollutant">,
-	icons: ToolbarIcons
+	icons: ToolbarIcons,
+	weather: Pick<WeatherStationsStore, "setReading">
 ): MonitorMapToolbar {
 	// Once per map: it keeps what the metadata answers. The groups follow the metadata, the
 	// pollutant and the basemap the map draws, so they're rebuilt in a $derived.
 	const monitors = monitorsOptions(map);
+	const weatherIcons = {
+		row: icons.weatherStations,
+		temperature: icons.weatherTemperature,
+		humidity: icons.weatherHumidity,
+		dewpoint: icons.weatherDewpoint,
+		wind: icons.weatherWind,
+		precipitation: icons.weatherPrecipitation
+	};
 	const preset = $derived(
 		buildToolbar({
 			monitors,
@@ -47,6 +58,9 @@ export function createMonitorMapToolbar(
 				reset: { icon: icons.reset }
 			}),
 			hms: hmsOptions(map, { icon: icons.fireAndSmoke }),
+			// In the $derived, as hmsOptions: the reading labels are read when it's called, from
+			// metadata that arrives later (map-sdk caches the answers per map).
+			weather: weatherStationsOptions(map, { icons: weatherIcons }),
 			meta: manager.meta,
 			selection: currentSelection(manager.pollutant, monitorsDisplay.monitorsOn),
 			layersLabel: map.messages("mapsdk_options_layers"),
@@ -76,7 +90,7 @@ export function createMonitorMapToolbar(
 			return values;
 		},
 		onchange(next, changed) {
-			applyOptionChange(next, changed, { manager, basemap: map.basemap });
+			applyOptionChange(next, changed, { manager, basemap: map.basemap, weather });
 		}
 	};
 }

@@ -1,4 +1,5 @@
 import type { OptionValues } from "@sjvair/map-sdk";
+import { WEATHER_READINGS, type WeatherReading } from "@sjvair/map-sdk/stores";
 import {
 	applyPollutantSelection,
 	currentSelection,
@@ -44,6 +45,7 @@ export function applyOptionChange(
 	targets: {
 		manager: PollutantTargets["manager"];
 		basemap: { select(id: string): void };
+		weather: { setReading(reading: WeatherReading): void };
 	}
 ): void {
 	for (const key of changed) {
@@ -61,7 +63,15 @@ export function applyOptionChange(
 		if (key === "basemap" && typeof next.basemap === "string") {
 			targets.basemap.select(next.basemap);
 		}
+		// Reaches the store even while the layer is off, so turning it on shows the picked reading.
+		if (key === "weatherStations:reading" && isWeatherReading(next[key])) {
+			targets.weather.setReading(next[key]);
+		}
 	}
+}
+
+function isWeatherReading(value: unknown): value is WeatherReading {
+	return (WEATHER_READINGS as readonly unknown[]).includes(value);
 }
 
 /** Shows the default basemap on each mount and follows fallbacks; returns the unsubscribe. */

@@ -16,7 +16,8 @@ beforeEach(async () => {
 
 async function setup() {
 	const onchanged = vi.fn<(next: OptionValues, changed: string[]) => void>();
-	const screen = await render(ToolbarHarness, { onchanged });
+	const onreading = vi.fn<(reading: string) => void>();
+	const screen = await render(ToolbarHarness, { onchanged, onreading });
 	const triggers = () =>
 		Array.from(screen.container.querySelectorAll<HTMLButtonElement>(".mapsdk-options-trigger"));
 	const trigger = (label: string) => {
@@ -24,7 +25,7 @@ async function setup() {
 		if (!found) throw new Error(`no trigger "${label}"`);
 		return found;
 	};
-	return { screen, onchanged, triggers, trigger };
+	return { screen, onchanged, onreading, triggers, trigger };
 }
 
 describe("monitor-map's options toolbar", () => {
@@ -78,13 +79,64 @@ describe("monitor-map's options toolbar", () => {
 		await expect.element(screen.getByRole("checkbox", { name: "Level 3" })).not.toBeInTheDocument();
 	});
 
+	it("puts Weather Stations after EV Chargers, its readings only while it's on", async () => {
+		const { screen, trigger } = await setup();
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		const row = screen.getByRole("checkbox", { name: "mapsdk_options_weather_stations" });
+		await expect.element(row).toBeVisible();
+		const names = () =>
+			screen
+				.getByRole("checkbox")
+				.elements()
+				.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim());
+		const order = names();
+		expect(order.indexOf("mapsdk_options_weather_stations")).toBe(order.length - 1);
+		expect(order.indexOf("EV Chargers")).toBe(order.length - 2);
+		await expect
+			.element(screen.getByRole("radio", { name: "mapsdk_weather_reading_temperature" }))
+			.not.toBeInTheDocument();
+
+		await row.click();
+		const readings = ["temperature", "humidity", "dewpoint", "wind", "precipitation"];
+		for (const r of readings) {
+			await expect
+				.element(screen.getByRole("radio", { name: `mapsdk_weather_reading_${r}` }))
+				.toBeVisible();
+		}
+		const radios = screen
+			.getByRole("radio")
+			.elements()
+			.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim())
+			.filter((n) => n?.startsWith("mapsdk_weather_reading_"));
+		expect(radios).toEqual(readings.map((r) => `mapsdk_weather_reading_${r}`));
+		await expect
+			.element(screen.getByRole("radio", { name: "mapsdk_weather_reading_temperature" }))
+			.toBeChecked();
+	});
+
+	it("passes a picked reading to the weather store", async () => {
+		const { screen, onreading, trigger } = await setup();
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		await screen.getByRole("checkbox", { name: "mapsdk_options_weather_stations" }).click();
+		await screen.getByRole("radio", { name: "mapsdk_weather_reading_humidity" }).click();
+		expect(mapOptions["weatherStations:reading"]).toBe("humidity");
+		expect(onreading).toHaveBeenCalledWith("humidity");
+	});
+
 	it("puts the defaults back in one change on Reset", async () => {
-		const { screen, onchanged, trigger } = await setup();
+		const { screen, onchanged, onreading, trigger } = await setup();
 		await expect.poll(() => trigger("mapsdk_options_overlays")).toBeTruthy();
 		trigger("mapsdk_options_overlays").click();
 		await screen.getByRole("checkbox", { name: "Wind" }).click();
 		trigger("mapsdk_options_monitors").click();
 		await screen.getByRole("checkbox", { name: "PurpleAir" }).click();
+		trigger("mapsdk_options_layers").click();
+		await screen.getByRole("checkbox", { name: "mapsdk_options_weather_stations" }).click();
+		await screen.getByRole("radio", { name: "mapsdk_weather_reading_humidity" }).click();
+		expect(mapOptions.weatherStations).toBe(true);
+		expect(mapOptions["weatherStations:reading"]).toBe("humidity");
 		expect(mapOptions.wind).toBe(true);
 		expect(mapOptions["type:purpleair"]).toBe(false);
 
@@ -101,8 +153,11 @@ describe("monitor-map's options toolbar", () => {
 			evStations: false,
 			"ev:lvl2": true,
 			"ev:lvl3": true,
-			wind: false
+			wind: false,
+			weatherStations: false,
+			"weatherStations:reading": "temperature"
 		});
+		expect(onreading).toHaveBeenLastCalledWith("temperature");
 		expect(mapOptions["type:purpleair"]).toBe(true);
 		expect(mapOptions["type:airnow"]).toBe(true);
 	});
