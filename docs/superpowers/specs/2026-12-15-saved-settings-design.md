@@ -154,8 +154,13 @@ interface SettingsStorage {
     are filtered by what each type reports. Checking against the rows would delete a saved
     `collocationSites` or a PM-only type whenever the pollutant is O3 or None.
   - **Whether a value is allowed** is checked against its row only where that row is built now: a
-    checkbox must be a boolean, a choice must be offered (`pollutant` against the metadata's
-    pollutants plus None). The basemap is checked with `basemap.resolve`, not the choice list.
+    checkbox must be a boolean, a choice must be offered. The basemap is checked with
+    `basemap.resolve`, not the choice list.
+  - **The pollutant is checked for shape only:** `pm25`, `o3` or `none` is kept, anything else is
+    dropped. It isn't checked against the pollutant row's choices: a metadata answer that leaves a
+    pollutant out once would drop the saved one for good, and the monitors store already falls
+    back to the server's default for a pollutant it doesn't list. _(Builder's call, after the
+    final review, 2026-12-15.)_
   - Dropped keys go back to their default, and the cleaned entry is written back.
 - Before the metadata, keys the toolbar doesn't know yet (monitor types) are kept, not dropped.
 

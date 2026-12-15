@@ -32,6 +32,14 @@ describe("pruneSaved", () => {
 		expect(pruneSaved({ pollutant: "none" }, p, same)).toEqual({ pollutant: "none" });
 	});
 
+	it("keeps a well-formed pollutant the pollutant row doesn't offer", () => {
+		const p = preset({ pollutant: "pm25" }, [
+			{ kind: "radio", id: "pollutant", choices: choices("pm25", "none") }
+		]);
+		expect(pruneSaved({ pollutant: "o3" }, p, same)).toEqual({ pollutant: "o3" });
+		expect(pruneSaved({ pollutant: "pm10" }, p, same)).toEqual({});
+	});
+
 	it("accepts a choice's matches", () => {
 		const p = preset({ r: "a" }, [
 			{ kind: "radio", id: "r", choices: [{ value: "a", label: "A", matches: ["a2"] }] }
