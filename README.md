@@ -163,10 +163,12 @@ first and pass the in-memory object.
 
 - **Per person and device.** Settings are stored under `sjvair-map:settings:anon` when nobody is
   logged in and `sjvair-map:settings:user:<hash>` for a signed-in user. The hash comes from
-  `USER.id`, so one device keeps a separate set for each person. When the person changes with the
+  `USER.id`, so one device keeps a separate set for each person. It keeps the id from being
+  readable in storage, but it isn't secret: short ids can be guessed. When the person changes with the
   map open (`monitorMapUserChanged()`), their saved settings apply, including their pollutant.
-- **Only what the person changed.** An entry holds the options that differ from the defaults.
-  Options the toolbar no longer offers are dropped.
+- **Only what the person changed.** An entry holds every option the person changed, even one
+  they set back to its default (Wind on, then off, saves `wind: false`). A saved value no longer
+  follows a change to the default. Options the toolbar no longer offers are dropped.
 - **The URL decides what the page opens with.** `?pollutant=` wins over a saved pollutant when the
   page loads.
 - **Reset clears.** The Reset row in the Settings group puts the defaults back and clears the
