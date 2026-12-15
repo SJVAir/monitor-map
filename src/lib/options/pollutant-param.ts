@@ -15,6 +15,11 @@ export function parsePollutantParam(value: unknown): PollutantSelection | null {
 	return value === "pm25" || value === "o3" || value === "none" ? value : null;
 }
 
+/** The selection the map opens on: the URL's `?pollutant=`, else the saved one, else null. */
+export function startupSelection(urlParam: unknown, saved: unknown): PollutantSelection | null {
+	return parsePollutantParam(urlParam) ?? parsePollutantParam(saved);
+}
+
 /** A pollutant the map can show, or null. */
 export function asPollutant(value: unknown): MonitorsPollutant | null {
 	return value === "pm25" || value === "o3" ? value : null;

@@ -6,7 +6,8 @@
 
 	configureMonitorMap({
 		maptilerKey: import.meta.env.VITE_MAPTILER_KEY ?? "",
-		nrelKey: import.meta.env.VITE_NREL_KEY ?? ""
+		nrelKey: import.meta.env.VITE_NREL_KEY ?? "",
+		savedSettings: true
 	});
 
 	// The host router's navigate/p/isActive are typed against its own concrete route tree,

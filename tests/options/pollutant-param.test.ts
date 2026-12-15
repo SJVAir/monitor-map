@@ -3,7 +3,8 @@ import {
 	applyPollutantSelection,
 	asPollutant,
 	currentSelection,
-	parsePollutantParam
+	parsePollutantParam,
+	startupSelection
 } from "$lib/options/pollutant-param";
 import type { MonitorsPollutant } from "$lib/monitors/types";
 
@@ -28,6 +29,21 @@ describe("parsePollutantParam", () => {
 		for (const value of ["co", "PM25", "", "ozone", 1, true, undefined, null]) {
 			expect(parsePollutantParam(value)).toBeNull();
 		}
+	});
+});
+
+describe("startupSelection", () => {
+	it("takes the URL's pollutant over the saved one", () => {
+		expect(startupSelection("o3", "pm25")).toBe("o3");
+	});
+
+	it("takes the saved one without a valid URL one", () => {
+		expect(startupSelection(undefined, "none")).toBe("none");
+		expect(startupSelection("bogus", "o3")).toBe("o3");
+	});
+
+	it("is null with neither", () => {
+		expect(startupSelection(undefined, undefined)).toBeNull();
 	});
 });
 

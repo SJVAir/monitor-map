@@ -61,8 +61,10 @@
 	import {
 		applyPollutantSelection,
 		currentSelection,
-		parsePollutantParam
+		parsePollutantParam,
+		startupSelection
 	} from "$lib/options/pollutant-param";
+	import { savedSettings } from "$lib/settings/saved-settings.svelte.js";
 	import Search from "$lib/search/Search.svelte";
 	import { useMonitorMapRouter } from "./router-context";
 
@@ -104,17 +106,32 @@
 		weatherPrecipitation: weatherPrecipitationIcon
 	};
 
-	// The toolbar's groups, defaults and values, and where its changes go.
-	const toolbarOptions = createMonitorMapToolbar(map, monitorsManager, icons, weatherStationsStore);
+	// The current person's saved settings, or null when the host left saving off.
+	const saved = savedSettings();
+
+	// The toolbar's groups, defaults and values, and where its changes go. A valid `?pollutant=`
+	// wins over the saved one.
+	const toolbarOptions = createMonitorMapToolbar(
+		map,
+		monitorsManager,
+		icons,
+		weatherStationsStore,
+		saved,
+		{ urlPollutant: parsePollutantParam(route.search.pollutant) !== null }
+	);
+
+	// The pollutant the map opens on: the URL's, else the saved one.
+	const startPollutant = startupSelection(route.search.pollutant, saved?.read().pollutant);
 
 	// Stations load the first time the row is turned on.
 	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
 	// ...and they poll only while it is on (this also resumes a remount's paused store).
 	pollWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
 
-	// "?pollutant=none" must turn monitors off before the effects below first run, so the
-	// state->URL effect never sees monitors on and overwrites the param.
-	if (parsePollutantParam(route.search.pollutant) === "none") {
+	// "?pollutant=none" (or a saved "none" without a URL pollutant) must turn monitors off before
+	// the effects below first run, so the state->URL effect never sees monitors on and overwrites
+	// the param.
+	if (startPollutant === "none") {
 		monitorsDisplay.monitorsOn = false;
 	}
 
@@ -123,7 +140,10 @@
 
 	function loadMonitors() {
 		// A rejected init() can be retried: a later call starts a fresh run.
-		monitorsManager.init(route.search.pollutant).catch((error) => console.error(error));
+		// "none" loads the default pollutant (init() ignores it).
+		monitorsManager
+			.init(startupSelection(route.search.pollutant, saved?.read().pollutant))
+			.catch((error) => console.error(error));
 	}
 
 	loadMonitors();
@@ -228,8 +248,9 @@
 	});
 
 	onMount(() => {
-		// Each mount opens on the default basemap; a basemap that fails to load reverts the value.
-		const unbindBasemap = bindBasemap(map.basemap);
+		// Without saving, each mount opens on the default basemap; with it, on the one in mapOptions.
+		// A basemap that fails to load reverts the value.
+		const unbindBasemap = bindBasemap(map.basemap, saved !== null);
 		// A failed load leaves its layer empty (map-sdk's legend shows the status); log it once.
 		for (const store of [hmsSmokeStore, hmsFireStore, collocationSitesStore]) {
 			store.init().catch(console.error);

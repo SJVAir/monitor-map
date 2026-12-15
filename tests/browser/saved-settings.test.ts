@@ -59,6 +59,7 @@ async function setup(
 		metaLoaded?: boolean;
 		urlPollutant?: boolean;
 		startPollutant?: "pm25" | "o3";
+		initialized?: boolean;
 		withSaved?: boolean;
 	} = {}
 ) {
@@ -66,13 +67,16 @@ async function setup(
 	const saved = props.withSaved === false ? undefined : createSavedSettings(storage, currentUser);
 	const onchanged = vi.fn<(next: OptionValues, changed: string[]) => void>();
 	const onreading = vi.fn<(reading: string) => void>();
+	const onsetpollutant = vi.fn<(pollutant: "pm25" | "o3") => void>();
 	const screen = await render(ToolbarHarness, {
 		onchanged,
 		onreading,
+		onsetpollutant,
 		saved,
 		metaLoaded: props.metaLoaded,
 		urlPollutant: props.urlPollutant,
-		startPollutant: props.startPollutant
+		startPollutant: props.startPollutant,
+		initialized: props.initialized
 	});
 	const triggers = () =>
 		Array.from(screen.container.querySelectorAll<HTMLButtonElement>(".mapsdk-options-trigger"));
@@ -81,7 +85,7 @@ async function setup(
 		if (!found) throw new Error(`no trigger "${label}"`);
 		return found;
 	};
-	return { screen, storage, items, onchanged, onreading, triggers, trigger };
+	return { screen, storage, items, onchanged, onreading, onsetpollutant, triggers, trigger };
 }
 
 describe("saved settings in the toolbar", () => {
@@ -142,6 +146,23 @@ describe("saved settings in the toolbar", () => {
 	it("applies a saved pollutant without a URL one", async () => {
 		const { trigger } = await setup({ [ANON_KEY]: { pollutant: "o3" } });
 		await expect.poll(() => trigger("Ozone")).toBeTruthy();
+	});
+
+	it("sets a saved pollutant on a manager a host already initialized", async () => {
+		const { onsetpollutant, trigger } = await setup(
+			{ [ANON_KEY]: { pollutant: "o3" } },
+			{ initialized: true, startPollutant: "pm25" }
+		);
+		expect(onsetpollutant).toHaveBeenCalledWith("o3");
+		await expect.poll(() => trigger("Ozone")).toBeTruthy();
+	});
+
+	it("leaves an initialized manager's pollutant to a URL one", async () => {
+		const { onsetpollutant } = await setup(
+			{ [ANON_KEY]: { pollutant: "o3" } },
+			{ initialized: true, startPollutant: "pm25", urlPollutant: true }
+		);
+		expect(onsetpollutant).not.toHaveBeenCalledWith("o3");
 	});
 
 	it("saves only what the person changes", async () => {

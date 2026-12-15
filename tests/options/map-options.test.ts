@@ -117,6 +117,17 @@ describe("bindBasemap", () => {
 		expect(m.mapOptions.basemap).toBe("streets");
 	});
 
+	it("keeps the basemap on remount with keep, showing it on the map", () => {
+		m.mapOptions.basemap = "streets-dark";
+		const select = vi.fn();
+		m.bindBasemap(
+			{ defaultId: "streets", current: "streets-dark-v4", select, onFallback: () => () => {} },
+			true
+		);
+		expect(select).toHaveBeenCalledWith("streets-dark");
+		expect(m.mapOptions.basemap).toBe("streets-dark-v4");
+	});
+
 	it("follows a fallback and returns the unsubscribe", () => {
 		const off = vi.fn();
 		let handler: (id: string) => void = () => {};

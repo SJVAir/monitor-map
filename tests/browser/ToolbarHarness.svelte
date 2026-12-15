@@ -21,6 +21,8 @@
 		english?: boolean;
 		/** Called with each reading passed to the weather store. */
 		onreading?: (reading: string) => void;
+		/** Called with each pollutant passed to the manager's `setPollutant`. */
+		onsetpollutant?: (pollutant: "pm25" | "o3") => void;
 		/** Saved settings to apply and save to; without it, saving is off. */
 		saved?: SavedSettings;
 		/** Whether the manager has its metadata (it can arrive after mount). */
@@ -38,6 +40,7 @@
 		withSearch = false,
 		english = false,
 		onreading,
+		onsetpollutant,
 		saved,
 		metaLoaded = true,
 		initialized = false,
@@ -139,6 +142,7 @@
 			return initialized;
 		},
 		setPollutant(p: "pm25" | "o3") {
+			onsetpollutant?.(p);
 			pollutant = p;
 		}
 	};

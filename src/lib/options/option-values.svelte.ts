@@ -74,12 +74,31 @@ function isWeatherReading(value: unknown): value is WeatherReading {
 	return (WEATHER_READINGS as readonly unknown[]).includes(value);
 }
 
-/** Shows the default basemap on each mount and follows fallbacks; returns the unsubscribe. */
-export function bindBasemap(basemap: {
+interface BoundBasemap {
 	defaultId: string;
 	onFallback(handler: (id: string) => void): () => void;
-}): () => void {
-	mapOptions.basemap = basemap.defaultId;
+}
+
+/**
+ * Binds `mapOptions.basemap` to a newly mounted map's basemap. Without `keep`, the map opens on the
+ * default basemap. With `keep` (saving on), it shows the basemap already in `mapOptions` and the
+ * value becomes the id the map resolved it to. Follows fallbacks; returns the unsubscribe.
+ */
+export function bindBasemap(basemap: BoundBasemap, keep?: false): () => void;
+export function bindBasemap(
+	basemap: BoundBasemap & { current: string; select(id: string): void },
+	keep: boolean
+): () => void;
+export function bindBasemap(
+	basemap: BoundBasemap & { current?: string; select?(id: string): void },
+	keep = false
+): () => void {
+	if (keep && basemap.select && basemap.current !== undefined) {
+		if (typeof mapOptions.basemap === "string") basemap.select(mapOptions.basemap);
+		mapOptions.basemap = basemap.current;
+	} else {
+		mapOptions.basemap = basemap.defaultId;
+	}
 	return basemap.onFallback((id) => {
 		mapOptions.basemap = id;
 	});
