@@ -55,7 +55,12 @@ afterEach(() => {
 
 async function setup(
 	initial: Record<string, SavedValues> = {},
-	props: { metaLoaded?: boolean; urlPollutant?: boolean; withSaved?: boolean } = {}
+	props: {
+		metaLoaded?: boolean;
+		urlPollutant?: boolean;
+		startPollutant?: "pm25" | "o3";
+		withSaved?: boolean;
+	} = {}
 ) {
 	const { storage, items } = memoryStorage(initial);
 	const saved = props.withSaved === false ? undefined : createSavedSettings(storage, currentUser);
@@ -66,7 +71,8 @@ async function setup(
 		onreading,
 		saved,
 		metaLoaded: props.metaLoaded,
-		urlPollutant: props.urlPollutant
+		urlPollutant: props.urlPollutant,
+		startPollutant: props.startPollutant
 	});
 	const triggers = () =>
 		Array.from(screen.container.querySelectorAll<HTMLButtonElement>(".mapsdk-options-trigger"));
@@ -113,6 +119,26 @@ describe("saved settings in the toolbar", () => {
 		await expect.poll(() => trigger("PM2.5")).toBeTruthy();
 	});
 
+	it("lets a URL pollutant win over a saved pm25", async () => {
+		const { trigger } = await setup(
+			{ [ANON_KEY]: { pollutant: "pm25" } },
+			{ urlPollutant: true, startPollutant: "o3" }
+		);
+		await expect.poll(() => trigger("Ozone")).toBeTruthy();
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		expect(trigger("Ozone")).toBeTruthy();
+	});
+
+	it("keeps a URL pollutant when the prune drops a saved one", async () => {
+		const { items, trigger } = await setup(
+			{ [ANON_KEY]: { pollutant: "pm10", wind: true } },
+			{ urlPollutant: true, startPollutant: "o3" }
+		);
+		await expect.poll(() => valuesAt(items, ANON_KEY)).toEqual({ wind: true });
+		await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+		expect(trigger("Ozone")).toBeTruthy();
+	});
+
 	it("applies a saved pollutant without a URL one", async () => {
 		const { trigger } = await setup({ [ANON_KEY]: { pollutant: "o3" } });
 		await expect.poll(() => trigger("Ozone")).toBeTruthy();
@@ -143,6 +169,34 @@ describe("saved settings in the toolbar", () => {
 		expect(mapOptions.wind).toBe(false);
 		expect(storage.setItem).not.toHaveBeenCalled();
 		expect(onchanged).not.toHaveBeenCalled();
+	});
+
+	it("keeps a signed-in person's Reset: a fresh read gives nothing", async () => {
+		setUser(USER_7);
+		const { screen, storage, items, trigger } = await setup({
+			[ANON_KEY]: { wind: true },
+			[settingsKey(USER_7)]: { fireAndSmoke: false }
+		});
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		await screen.getByRole("button", { name: "mapsdk_options_reset" }).click();
+		expect(createSavedSettings(storage, currentUser).read()).toEqual({});
+		expect(valuesAt(items, ANON_KEY)).toEqual({ wind: true });
+		expect(mapOptions.fireAndSmoke).toBe(true);
+	});
+
+	it("puts a saved type key back on a Reset before the metadata", async () => {
+		const { screen, trigger } = await setup(
+			{ [ANON_KEY]: { "type:purpleair": false } },
+			{ metaLoaded: false }
+		);
+		expect(mapOptions["type:purpleair"]).toBe(false);
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		await screen.getByRole("button", { name: "mapsdk_options_reset" }).click();
+		await screen.rerender({ metaLoaded: true });
+		await expect.poll(() => mapOptions["type:airnow"]).toBe(true);
+		expect(mapOptions["type:purpleair"]).toBe(true);
 	});
 
 	it("drops saved keys the toolbar no longer offers once the metadata is in", async () => {

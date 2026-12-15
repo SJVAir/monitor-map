@@ -38,6 +38,17 @@ describe("createSavedSettings", () => {
 		expect(s.read()).toEqual({});
 	});
 
+	it("clears a user's entry to an empty one, so the anonymous entry isn't copied back", () => {
+		const { data, storage } = memory();
+		data.set(ANON_KEY, serializeEntry({ wind: true }));
+		data.set(userKey, serializeEntry({ fireAndSmoke: false }));
+		const s = createSavedSettings(storage, () => signedIn);
+		s.clear();
+		expect(data.get(userKey)).toBe(serializeEntry({}));
+		expect(s.read()).toEqual({});
+		expect(data.get(ANON_KEY)).toBe(serializeEntry({ wind: true }));
+	});
+
 	it("replaces the whole entry", () => {
 		const { data, storage } = memory();
 		const s = createSavedSettings(storage, () => undefined);

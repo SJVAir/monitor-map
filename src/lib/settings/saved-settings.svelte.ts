@@ -13,7 +13,11 @@ export interface SavedSettings {
 	save(changes: SavedValues): void;
 	/** Writes `values` as the whole entry under `key` (after pruning). */
 	replace(values: SavedValues): void;
-	/** Removes the entry under `key`. */
+	/**
+	 * Empties what's saved under `key`: removes the anonymous entry; for a user key, writes an empty
+	 * entry, so "no entry" keeps meaning "never signed in on this device" and `read()` doesn't copy
+	 * the anonymous entry back.
+	 */
 	clear(): void;
 }
 
@@ -62,7 +66,9 @@ export function createSavedSettings(storage: SettingsStorage, user: () => UserLi
 		},
 		replace,
 		clear() {
-			removeItem(storage, keyNow());
+			const key = keyNow();
+			if (key === ANON_KEY) removeItem(storage, key);
+			else writeItem(storage, key, serializeEntry({}));
 		}
 	};
 }

@@ -137,9 +137,13 @@ export function createMonitorMapToolbar(
 
 	function reset() {
 		if (!saved) return;
+		// The entry's keys too: a type key saved before the metadata has no default yet, and would
+		// otherwise stay over the default that arrives with it.
+		const defaults = Object.keys(preset.defaults);
+		const keys = [...defaults, ...appliedSettings.keys.filter((key) => !defaults.includes(key))];
 		saved.clear();
 		appliedSettings.keys = [];
-		backToDefaults(Object.keys(preset.defaults));
+		backToDefaults(keys);
 	}
 
 	if (saved) {

@@ -29,6 +29,8 @@
 		initialized?: boolean;
 		/** Whether the page's URL has a valid `?pollutant=`. */
 		urlPollutant?: boolean;
+		/** The manager's pollutant at mount. */
+		startPollutant?: "pm25" | "o3";
 	}
 
 	let {
@@ -39,7 +41,8 @@
 		saved,
 		metaLoaded = true,
 		initialized = false,
-		urlPollutant = false
+		urlPollutant = false,
+		startPollutant = "pm25"
 	}: Props = $props();
 	const messages: Record<string, string> = en;
 
@@ -124,7 +127,7 @@
 	} as unknown as MapContext;
 
 	// Only the pollutant is state; the metadata stays a plain object, not a deep proxy.
-	let pollutant = $state<string | null>("pm25");
+	let pollutant = $state<string | null>(untrack(() => startPollutant));
 	const manager = {
 		get pollutant() {
 			return pollutant;
