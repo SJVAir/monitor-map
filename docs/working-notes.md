@@ -89,8 +89,10 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   `onchanged` spy is how a spec tells monitor-map's Reset from map-sdk's.
 - **A URL-driven pollutant change saves nothing.** So the entry isn't always the latest choice,
   and a remount must not re-read it (`mountSelection`).
-- **`basemap.select(id)` with the id already applied doesn't reload the style,** so selecting it
-  again in `onMount` is safe.
+- **Select a remount's basemap during setup, not in `onMount`.** MapView creates the GL map in its
+  own effect, which runs before the parent's `onMount`, with the style of `basemap.current`; a
+  later select loads a second style over the default. Before the GL map is attached, `select` only
+  changes `current` (`selectSessionBasemap`).
 
 ## Weather stations
 

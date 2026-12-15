@@ -80,23 +80,28 @@ interface BoundBasemap {
 }
 
 /**
+ * With `keep` (saving on), selects the basemap already in `mapOptions` on a new map's basemap store.
+ * Call during component setup: MapView creates the GL map in an effect, with the style of
+ * `current`, so a select made later (in `onMount`) would load a second style over the default.
+ */
+export function selectSessionBasemap(basemap: { select(id: string): void }, keep: boolean): void {
+	if (keep && typeof mapOptions.basemap === "string") basemap.select(mapOptions.basemap);
+}
+
+/**
  * Binds `mapOptions.basemap` to a newly mounted map's basemap. Without `keep`, the map opens on the
- * default basemap. With `keep` (saving on), it shows the basemap already in `mapOptions` and the
- * value becomes the id the map resolved it to. Follows fallbacks; returns the unsubscribe.
+ * default basemap. With `keep` (saving on), the value becomes the id the map shows: the one
+ * `selectSessionBasemap` selected at setup, resolved. Follows fallbacks; returns the unsubscribe.
  */
 export function bindBasemap(basemap: BoundBasemap, keep?: false): () => void;
+export function bindBasemap(basemap: BoundBasemap & { current: string }, keep: boolean): () => void;
 export function bindBasemap(
-	basemap: BoundBasemap & { current: string; select(id: string): void },
-	keep: boolean
-): () => void;
-export function bindBasemap(
-	basemap: BoundBasemap & { current?: string; select?(id: string): void },
+	basemap: BoundBasemap & { current?: string },
 	keep = false
 ): () => void {
-	if (keep && basemap.select && basemap.current !== undefined) {
-		// A fallback during this select is reported before onFallback is subscribed below; reading
-		// `current` right after covers it.
-		if (typeof mapOptions.basemap === "string") basemap.select(mapOptions.basemap);
+	if (keep && basemap.current !== undefined) {
+		// A fallback during the setup select was reported before onFallback is subscribed below;
+		// reading `current` covers it.
 		mapOptions.basemap = basemap.current;
 	} else {
 		mapOptions.basemap = basemap.defaultId;

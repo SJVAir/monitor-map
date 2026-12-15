@@ -51,7 +51,12 @@
 		monitorsStore,
 		weatherStationsStore
 	} from "$lib/stores.svelte.js";
-	import { bindBasemap, mapOptions, monitorsDisplay } from "$lib/options/option-values.svelte.js";
+	import {
+		bindBasemap,
+		mapOptions,
+		monitorsDisplay,
+		selectSessionBasemap
+	} from "$lib/options/option-values.svelte.js";
 	import { createMonitorMapToolbar } from "$lib/options/monitor-map-toolbar.svelte.js";
 	import type { ToolbarIcons } from "$lib/options/toolbar-groups";
 	import { ROW_ICONS } from "$lib/options/row-icons";
@@ -122,6 +127,10 @@
 		saved,
 		{ urlPollutant: parsePollutantParam(route.search.pollutant) !== null }
 	);
+
+	// With saving on, the map opens on the session's basemap. Selected here, before MapView's effect
+	// creates the GL map with the style of `current`; in onMount it would load a second style.
+	selectSessionBasemap(map.basemap, saved !== null);
 
 	// The pollutant the map opens on: the URL's, else the saved one on the mount that applies it.
 	const startPollutant = mountSelection(route.search.pollutant, saved, appliedKey);
@@ -249,8 +258,8 @@
 	});
 
 	onMount(() => {
-		// Without saving, each mount opens on the default basemap; with it, on the one in mapOptions.
-		// A basemap that fails to load reverts the value.
+		// Without saving, each mount opens on the default basemap; with it, on the one selected at
+		// setup. A basemap that fails to load reverts the value.
 		const unbindBasemap = bindBasemap(map.basemap, saved !== null);
 		// A failed load leaves its layer empty (map-sdk's legend shows the status); log it once.
 		for (const store of [hmsSmokeStore, hmsFireStore, collocationSitesStore]) {

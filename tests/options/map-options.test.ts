@@ -117,14 +117,18 @@ describe("bindBasemap", () => {
 		expect(m.mapOptions.basemap).toBe("streets");
 	});
 
-	it("keeps the basemap on remount with keep, showing it on the map", () => {
+	it("keeps the basemap with keep: takes what the map resolved, selects nothing", () => {
 		m.mapOptions.basemap = "streets-dark";
 		const select = vi.fn();
-		m.bindBasemap(
-			{ defaultId: "streets", current: "streets-dark-v4", select, onFallback: () => () => {} },
-			true
-		);
-		expect(select).toHaveBeenCalledWith("streets-dark");
+		const basemap = {
+			defaultId: "streets",
+			current: "streets-dark-v4",
+			select,
+			onFallback: () => () => {}
+		};
+		m.bindBasemap(basemap, true);
+		// Selected at setup (selectSessionBasemap), before the GL map exists.
+		expect(select).not.toHaveBeenCalled();
 		expect(m.mapOptions.basemap).toBe("streets-dark-v4");
 	});
 
@@ -138,5 +142,27 @@ describe("bindBasemap", () => {
 		handler("streets");
 		expect(m.mapOptions.basemap).toBe("streets");
 		expect(un).toBe(off);
+	});
+});
+
+describe("selectSessionBasemap", () => {
+	it("selects the session's basemap on a remount with saving on", () => {
+		m.mapOptions.basemap = "streets-dark";
+		const select = vi.fn();
+		m.selectSessionBasemap({ select }, true);
+		expect(select).toHaveBeenCalledWith("streets-dark");
+	});
+
+	it("selects nothing with saving off", () => {
+		m.mapOptions.basemap = "streets-dark";
+		const select = vi.fn();
+		m.selectSessionBasemap({ select }, false);
+		expect(select).not.toHaveBeenCalled();
+	});
+
+	it("selects nothing before there is a basemap value", () => {
+		const select = vi.fn();
+		m.selectSessionBasemap({ select }, true);
+		expect(select).not.toHaveBeenCalled();
 	});
 });
