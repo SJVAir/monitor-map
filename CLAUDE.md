@@ -78,16 +78,17 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
 
 ### Entry, routing and keys
 
-- `src/main.ts` mounts `App.svelte`, which calls `configureMonitorMap({ maptilerKey, nrelKey, savedSettings: true })` with
-  the `VITE_` keys, then `provideMonitorMapRouter(...)` with `basePath: ""`.
+- `src/main.ts` mounts `App.svelte`, which calls
+  `configureMonitorMap({ maptilerKey, nrelKey, savedSettings: true })` with the `VITE_` keys, then
+  `provideMonitorMapRouter(...)` with `basePath: ""`.
 - The library never reads `import.meta.env`. Keys come only from `configureMonitorMap`
   (`src/lib/config.svelte.ts`; `monitorMapConfig()` throws before it is called).
 - `src/router.ts` creates the sv-router instance. `src/lib/routes.ts` is the eager `monitorMapRoutes`:
   layout `MonitorMapLayout`, `/` is `MainMapView`, `/monitor/:id` a lazy `MonitorDetailPanel`.
   `src/lib/lazy-routes.ts` is the on-demand variant.
-- **Who is logged in:** the host owns `globalThis.USER`, and the map only reads its `is_authenticated`,
-  `api_token` and, with saving on, `id` (`src/lib/user.svelte.ts`). A host that changes it while the map is showing calls
-  `monitorMapUserChanged()`.
+- **Who is logged in:** the host owns `globalThis.USER`, and the map only reads its
+  `is_authenticated`, `api_token` and, with saving on, `id` (`src/lib/user.svelte.ts`). A host that
+  changes it while the map is showing calls `monitorMapUserChanged()`.
 
 ### Map and data
 

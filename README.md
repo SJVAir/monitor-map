@@ -143,7 +143,8 @@ globalThis.USER = loggedOutUser;
 monitorMapUserChanged();
 ```
 
-Both fields stay as described here through 5.0.
+`is_authenticated` and `api_token` stay as described here through 5.0. `id` is read since 5.2,
+for the saved-settings key.
 
 ### Saved settings
 
@@ -169,7 +170,8 @@ first and pass the in-memory object.
 - **The URL decides what the page opens with.** `?pollutant=` wins over a saved pollutant when the
   page loads.
 - **Reset clears.** The Reset row in the Settings group puts the defaults back and clears the
-  saved settings.
+  saved settings. A signed-in person's Reset leaves an empty entry, so their signed-out settings
+  aren't copied back in.
 - **Storage that throws means no saving.** If reading or writing throws, or `localStorage` is
   blocked, the map starts from the defaults and says nothing.
 
