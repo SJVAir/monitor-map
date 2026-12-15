@@ -56,6 +56,28 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   effects still waiting run only at the next one. That left the monitor chart loading for up to a
   minute on phones. Reproduce it by opening the panel inside the app, not by loading its URL.
 
+## Testing against an unreleased map-sdk and SDK
+
+- **Install both packed tarballs together, with `--no-save`.** `npm run map-sdk:pack` makes the
+  map-sdk tarball; pack the SDK the same way. Then
+  `npm install --no-save ./vendor/sjvair-map-sdk-1.1.0.tgz "@sjvair/sdk@file:<path to the SDK tarball>"`
+  and `rm -rf node_modules/.vite`. The path to `vendor/` needs the leading `./`, or npm reads it as a
+  registry name. `npm ci` and any other `npm install` drop both, so reinstall them afterward.
+  `npm ls` marks the SDK "invalid" against the pin. That is expected.
+- **Repack map-sdk when its source changes,** or the specs test the old copy.
+- **`package.json` and the lockfile stay on the published pins until the releases exist.** CI
+  installs from the registry, so a pull request on unreleased versions can't pass until they are
+  pinned.
+
+## Weather stations
+
+- **Call `weatherStationsOptions` inside the `$derived` that builds the toolbar.** map-sdk copies the
+  labels when the preset is called, so a call made once keeps stale labels.
+- **`$state` doesn't compile in a `.test.ts`.** Put rune state in a `.svelte.ts` helper, or use a
+  `tests/client/` spec for it.
+- **`test:bundle`'s `HEAVY` pattern must not contain `weather`.** The weather stations store's own
+  text (`dataset: "weather"`) would match it. `@maptiler/weather` is caught by `maptiler`.
+
 ## Comparing with another version
 
 `scripts/compare/compare.mjs` builds a page of paired screenshots. Its header lists the options.
