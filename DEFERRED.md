@@ -21,6 +21,11 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
 
 ## Open
 
+- **A side panel for weather stations, with every reading and a chart.** _Deferred 2026-12-14
+  (weather stations design)._ A station shows map-sdk's tooltip on hover and on a tap; there is no
+  card (`MapView`'s card is one setting for the whole map, and monitor-map has it off) and no
+  panel. **Why deferred:** a bigger piece; the tooltip covers the first version. **Revisit when**
+  users ask for station history, or the dashboard adopts the layer.
 - **No spec checks that subscribing sends the new user's token after a user switch.** _Deferred
   2026-11-09 (#131, #132 final review)._ The specs mock `getApiToken` with a fixed value.
   **Why deferred:** the panel remounts the subscription control when the token changes

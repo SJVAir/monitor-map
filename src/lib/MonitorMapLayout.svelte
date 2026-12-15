@@ -4,8 +4,12 @@
 	import { searchParams } from "sv-router";
 	import {
 		BanIcon,
+		CloudRainIcon,
+		CloudSunIcon,
 		ContrastIcon,
 		CrosshairIcon,
+		DropletIcon,
+		DropletsIcon,
 		EvChargerIcon,
 		FlameIcon,
 		LayersIcon,
@@ -15,6 +19,7 @@
 		RotateCcwIcon,
 		SettingsIcon,
 		SquareStackIcon,
+		ThermometerIcon,
 		WindIcon
 	} from "@lucide/svelte";
 	import {
@@ -25,6 +30,8 @@
 	} from "@sjvair/map-sdk";
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
+	import { mapWeatherStationsPlugin } from "$lib/weather-stations/weather-stations-plugin.js";
+	import { initWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
 	import { mapMonitorsPlugin } from "$lib/monitors/monitors-plugin.js";
 	import { createEvStore } from "$lib/ev-stations/ev-store.svelte.js";
 	import { stationPopups } from "$lib/ev-stations/station-popup.svelte.js";
@@ -40,7 +47,8 @@
 		collocationSitesStore,
 		hmsFireStore,
 		hmsSmokeStore,
-		monitorsStore
+		monitorsStore,
+		weatherStationsStore
 	} from "$lib/stores.svelte.js";
 	import { bindBasemap, mapOptions, monitorsDisplay } from "$lib/options/option-values.svelte.js";
 	import { createMonitorMapToolbar } from "$lib/options/monitor-map-toolbar.svelte.js";
@@ -86,11 +94,20 @@
 		theme: themeIcon,
 		reset: resetIcon,
 		evLevel2: { svg: ROW_ICONS.evLevel2 },
-		evLevel3: { svg: ROW_ICONS.evLevel3 }
+		evLevel3: { svg: ROW_ICONS.evLevel3 },
+		weatherStations: weatherStationsIcon,
+		weatherTemperature: weatherTemperatureIcon,
+		weatherHumidity: weatherHumidityIcon,
+		weatherDewpoint: weatherDewpointIcon,
+		weatherWind: weatherWindIcon,
+		weatherPrecipitation: weatherPrecipitationIcon
 	};
 
 	// The toolbar's groups, defaults and values, and where its changes go.
-	const toolbarOptions = createMonitorMapToolbar(map, monitorsManager, icons);
+	const toolbarOptions = createMonitorMapToolbar(map, monitorsManager, icons, weatherStationsStore);
+
+	// Stations load the first time the row is turned on.
+	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
 
 	// "?pollutant=none" must turn monitors off before the effects below first run, so the
 	// state->URL effect never sees monitors on and overwrites the param.
@@ -150,7 +167,7 @@
 		() => mapOptions.clustered === true
 	);
 
-	// Wind, Fire & Smoke and collocation sites take no build-time option, so they sit in their own call
+	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they sit in their own call
 	// without `deps`: a Marker Clusters change rebuilds only the monitors above. DRAW_ORDER still
 	// holds across the two calls because `syncPlugins` reads `map.plugins` (every plugin on the
 	// map, whichever call added it) to find the plugin to add before.
@@ -177,7 +194,8 @@
 					id: "collocation-sites",
 					source: collocationSitesStore.dataSource,
 					layerLabel: "Collocation sites"
-				})
+				}),
+			"weather-stations": () => mapWeatherStationsPlugin(weatherStationsStore.dataSource)
 		}
 	);
 
@@ -215,6 +233,7 @@
 		}
 		// A previous instance of this layout paused polling in onDestroy; init() is a no-op by now.
 		monitorsManager.resumeAutoUpdate();
+		weatherStationsStore.resumeAutoUpdate();
 		const offFeatureClick = map.on("featureclick", ({ pluginId, ref, lngLat, touch }) => {
 			// A station clicked on the map or picked from the list: its popup.
 			if ((pluginId === "ev-l2" || pluginId === "ev-l3") && ref.kind === "feature") {
@@ -240,6 +259,7 @@
 
 	onDestroy(() => {
 		monitorsManager.pauseAutoUpdate();
+		weatherStationsStore.pauseAutoUpdate();
 		map.destroy();
 	});
 </script>
@@ -287,6 +307,12 @@
 {#snippet layersIcon()}<LayersIcon size={20} color="#708090" />{/snippet}
 {#snippet fireAndSmokeIcon()}<FlameIcon size={18} color="#ff4500" />{/snippet}
 {#snippet evStationsIcon()}<EvChargerIcon size={18} color="#708090" />{/snippet}
+{#snippet weatherStationsIcon()}<CloudSunIcon size={18} color="#708090" />{/snippet}
+{#snippet weatherTemperatureIcon()}<ThermometerIcon size={18} color="#ff4500" />{/snippet}
+{#snippet weatherHumidityIcon()}<DropletsIcon size={18} color="#1e90ff" />{/snippet}
+{#snippet weatherDewpointIcon()}<DropletIcon size={18} color="#4682b4" />{/snippet}
+{#snippet weatherWindIcon()}<WindIcon size={18} color="#1e90ff" />{/snippet}
+{#snippet weatherPrecipitationIcon()}<CloudRainIcon size={18} color="#4682b4" />{/snippet}
 {#snippet overlaysIcon()}<SquareStackIcon size={20} color="#708090" />{/snippet}
 {#snippet windIcon()}<WindIcon size={18} color="#1e90ff" />{/snippet}
 {#snippet settingsIcon()}<SettingsIcon size={20} color="#696969" />{/snippet}
