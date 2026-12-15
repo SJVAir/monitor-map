@@ -1,6 +1,10 @@
+import type { SettingsStorage } from "./settings/storage";
+
 export interface MonitorMapConfig {
 	maptilerKey: string;
 	nrelKey: string;
+	/** Saves what the person sets on the map. `true` uses localStorage; or pass your own `storage`. */
+	savedSettings?: boolean | { storage?: SettingsStorage };
 }
 
 let current: MonitorMapConfig | null = null;

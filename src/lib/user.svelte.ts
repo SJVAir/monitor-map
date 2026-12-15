@@ -1,11 +1,13 @@
 /**
  * Who is logged in. The host owns `globalThis.USER`; the map only reads it, and reads only
- * `is_authenticated` and `api_token`. A host that changes `USER` while the map is showing calls
- * `monitorMapUserChanged()` so what renders from it reads it again.
+ * `is_authenticated`, `api_token` and `id` (`id` only for the saved-settings key, when saving is
+ * on). A host that changes `USER` while the map is showing calls `monitorMapUserChanged()` so
+ * what renders from it reads it again.
  */
 interface HostUser {
 	is_authenticated?: unknown;
 	api_token?: unknown;
+	id?: unknown;
 }
 
 let version = $state(0);

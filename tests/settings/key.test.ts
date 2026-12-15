@@ -25,4 +25,9 @@ describe("settingsKey", () => {
 		);
 		expect(hashId("abc")).toBe(hashId("abc"));
 	});
+
+	it("keeps the hash stable so saved user entries are not orphaned", () => {
+		expect(hashId("abc")).toBe("11f9f91ac18c8d");
+		expect(hashId("7")).toBe("016bdd3ff4fe1b");
+	});
 });
