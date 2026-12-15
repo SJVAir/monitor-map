@@ -1,6 +1,6 @@
 # Saved map settings
 
-_2026-12-15. Status: for the user's approval._
+_2026-12-15. Status: approved by the user, 2026-12-15._
 
 ## Why
 
@@ -169,6 +169,9 @@ interface SettingsStorage {
   away: the keys of the old entry go back to their defaults, then the new entry applies.
   _(Confirmed by the user, 2026-12-15. The mobile app is the host that switches users with the
   map open.)_
+- **The new person's saved pollutant applies on a switch, even with `?pollutant=` in the URL.**
+  The map mirrors its pollutant into the URL all the time, so by then the parameter isn't a
+  deliberate choice; it decides only what the page opens with. _(The user's decision, 2026-12-15.)_
 - Signing out keeps the user's entry, for their next sign-in on that device.
 
 ## Constraints
