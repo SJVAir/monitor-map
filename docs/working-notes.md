@@ -93,6 +93,11 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   own effect, which runs before the parent's `onMount`, with the style of `basemap.current`; a
   later select loads a second style over the default. Before the GL map is attached, `select` only
   changes `current` (`selectSessionBasemap`).
+- **To check blocked storage in a real page, replace `localStorage` before the app's scripts run.**
+  Over the DevTools protocol, `Page.addScriptToEvaluateOnNewDocument` with a getter that throws,
+  then navigate. Setting it from the console after load tests nothing: the store is already made.
+- **A monitor type the pollutant doesn't report has no row.** Under Ozone, PurpleAir isn't offered,
+  so a browser check that hides a type must pick the pollutant first.
 
 ## Weather stations
 
