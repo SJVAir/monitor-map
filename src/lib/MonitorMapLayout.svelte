@@ -31,7 +31,7 @@
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
 	import { mapWeatherStationsPlugin } from "$lib/weather-stations/weather-stations-plugin.js";
-	import { initWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
+	import { initWhenWanted, pollWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
 	import { mapMonitorsPlugin } from "$lib/monitors/monitors-plugin.js";
 	import { createEvStore } from "$lib/ev-stations/ev-store.svelte.js";
 	import { stationPopups } from "$lib/ev-stations/station-popup.svelte.js";
@@ -108,6 +108,8 @@
 
 	// Stations load the first time the row is turned on.
 	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
+	// ...and they poll only while it is on (this also resumes a remount's paused store).
+	pollWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
 
 	// "?pollutant=none" must turn monitors off before the effects below first run, so the
 	// state->URL effect never sees monitors on and overwrites the param.
@@ -167,10 +169,10 @@
 		() => mapOptions.clustered === true
 	);
 
-	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they sit in their own call
-	// without `deps`: a Marker Clusters change rebuilds only the monitors above. DRAW_ORDER still
-	// holds across the two calls because `syncPlugins` reads `map.plugins` (every plugin on the
-	// map, whichever call added it) to find the plugin to add before.
+	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they
+	// sit in their own call without `deps`: a Marker Clusters change rebuilds only the monitors
+	// above. DRAW_ORDER still holds across the two calls because `syncPlugins` reads `map.plugins`
+	// (every plugin on the map, whichever call added it) to find the plugin to add before.
 	syncPlugins(
 		map,
 		() => wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, monitorsManager.pollutant),
@@ -233,7 +235,6 @@
 		}
 		// A previous instance of this layout paused polling in onDestroy; init() is a no-op by now.
 		monitorsManager.resumeAutoUpdate();
-		weatherStationsStore.resumeAutoUpdate();
 		const offFeatureClick = map.on("featureclick", ({ pluginId, ref, lngLat, touch }) => {
 			// A station clicked on the map or picked from the list: its popup.
 			if ((pluginId === "ev-l2" || pluginId === "ev-l3") && ref.kind === "feature") {

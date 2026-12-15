@@ -492,7 +492,8 @@ Task 8 against the local installs and leave the PR as draft; come back here afte
 
 - [ ] **Step 3: README.** Install line
   `npm install @sjvair/monitor-map "@sjvair/sdk@npm:@jsr/sjvair__sdk@^5.1.0"`; the sentence after it
-  says `@sjvair/sdk` 5.1 or later.
+  says `@sjvair/sdk` 5.1 or later. README.md:159 ("Migrating from 4.x") says the peer is `^5.0.0`;
+  that becomes `^5.1.0` too.
 
 - [ ] **Step 4: Verify.** `npm run check` and `npm test`. Expected: both pass.
 

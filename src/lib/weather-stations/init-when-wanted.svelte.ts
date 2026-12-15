@@ -18,3 +18,17 @@ export function initWhenWanted(store: Pick<WeatherStationsStore, "init">, isOn: 
 		});
 	});
 }
+
+/**
+ * Polls while `isOn()` is true and pauses while it is false. Resuming is a no-op before the store
+ * is initialized or while it polls, and pausing is idempotent. Call during component setup.
+ */
+export function pollWhenWanted(
+	store: Pick<WeatherStationsStore, "resumeAutoUpdate" | "pauseAutoUpdate">,
+	isOn: () => boolean
+) {
+	$effect(() => {
+		const on = isOn();
+		untrack(() => (on ? store.resumeAutoUpdate() : store.pauseAutoUpdate()));
+	});
+}

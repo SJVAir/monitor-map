@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushSync } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
-import { initWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
+import { initWhenWanted, pollWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
 import { inEffectRoot } from "./fake-map.svelte.js";
 
 let stop: (() => void) | undefined;
@@ -55,5 +55,42 @@ describe("initWhenWanted", () => {
 		);
 		await new Promise((r) => setTimeout(r, 0));
 		expect(spy).toHaveBeenCalledWith(expect.anything(), error);
+	});
+});
+
+describe("pollWhenWanted", () => {
+	let stopPoll: (() => void) | undefined;
+	afterEach(() => {
+		stopPoll?.();
+		stopPoll = undefined;
+	});
+
+	function startPoll(
+		store: { resumeAutoUpdate(): void; pauseAutoUpdate(): void },
+		isOn: () => boolean
+	) {
+		stopPoll = inEffectRoot(() => pollWhenWanted(store, isOn));
+		flushSync();
+	}
+
+	it("pauses while the layer is off and resumes when it is turned on", () => {
+		const store = { resumeAutoUpdate: vi.fn(), pauseAutoUpdate: vi.fn() };
+		const on = new SvelteSet<true>();
+		startPoll(store, () => on.has(true));
+		expect(store.pauseAutoUpdate).toHaveBeenCalledTimes(1);
+		expect(store.resumeAutoUpdate).not.toHaveBeenCalled();
+		on.add(true);
+		flushSync();
+		expect(store.resumeAutoUpdate).toHaveBeenCalledTimes(1);
+		on.delete(true);
+		flushSync();
+		expect(store.pauseAutoUpdate).toHaveBeenCalledTimes(2);
+	});
+
+	it("resumes at once when it starts with the layer on", () => {
+		const store = { resumeAutoUpdate: vi.fn(), pauseAutoUpdate: vi.fn() };
+		startPoll(store, () => true);
+		expect(store.resumeAutoUpdate).toHaveBeenCalledTimes(1);
+		expect(store.pauseAutoUpdate).not.toHaveBeenCalled();
 	});
 });

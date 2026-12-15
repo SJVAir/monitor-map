@@ -12,5 +12,5 @@ it("is the weather-stations layer, unselectable, with a tooltip on tap", () => {
 	const plugin = mapWeatherStationsPlugin(source);
 	expect(plugin.id).toBe("weather-stations");
 	expect(plugin.selectable).toBe(false);
-	expect(plugin.tooltipOnTouch).not.toBe(false);
+	expect(plugin.tooltipOnTouch).toBe(true);
 });
