@@ -12,7 +12,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 
 // The map and chart dependencies: @maptiler/sdk (which bundles maplibre), @maptiler/weather, uplot.
-const HEAVY = /maplibre|maptiler|uplot|weather/i;
+// @maptiler/weather is caught by "maptiler" (its built file contains it); a bare "weather" would
+// also match the weather stations store's own text (`dataset: "weather"`, `getWeatherMeta`).
+const HEAVY = /maplibre|maptiler|uplot/i;
 // The on-demand loads of the map layout and the monitor panel (src/lib/lazy-chunks.ts).
 const LAZY_IMPORT = /\(\)\s?=>\s?import\(/g;
 const FIXTURE = "virtual:bundle-check";
