@@ -21,6 +21,21 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
 
 ## Open
 
+- **The stale-value check, or all of saving, still lives in monitor-map.** _Deferred 2026-12-15
+  (saved settings)._ Dropping saved keys the toolbar no longer offers is monitor-map's code, and
+  it could be map-sdk's. **Why deferred:** only monitor-map saves settings today. **Revisit when**
+  another host wants device saving.
+- **Settings aren't in the URL, so a view can't be shared.** _Deferred 2026-12-15 (saved
+  settings)._ **Why deferred:** nobody asked, and the URL already wins over saved settings, so it
+  can be added without changing them. **Revisit when** users ask to share a view.
+- **A signed-in user's settings aren't synced through their account.** _Deferred 2026-12-15 (saved
+  settings)._ They stay on the device. **Why deferred:** it needs an API for it. **Revisit when**
+  users ask for their settings on another device.
+- **A change made in another tab isn't followed.** _Deferred 2026-12-15 (saved settings)._ A tab
+  reads storage when it opens, and its own changes overwrite the entry. **Why deferred:** it is
+  rare and harmless. **Revisit if** someone reports two tabs disagreeing.
+- **The camera isn't saved.** _Deferred 2026-12-15 (the user)._ The map always opens on the
+  Valley. **Why deferred:** the user wants that. **Revisit if** the user asks.
 - **A side panel for weather stations, with every reading and a chart.** _Deferred 2026-12-14
   (weather stations design)._ A station shows map-sdk's tooltip on hover and on a tap; there is no
   card (`MapView`'s card is one setting for the whole map, and monitor-map has it off) and no

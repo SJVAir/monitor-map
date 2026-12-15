@@ -78,15 +78,15 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
 
 ### Entry, routing and keys
 
-- `src/main.ts` mounts `App.svelte`, which calls `configureMonitorMap({ maptilerKey, nrelKey })` with
+- `src/main.ts` mounts `App.svelte`, which calls `configureMonitorMap({ maptilerKey, nrelKey, savedSettings: true })` with
   the `VITE_` keys, then `provideMonitorMapRouter(...)` with `basePath: ""`.
 - The library never reads `import.meta.env`. Keys come only from `configureMonitorMap`
   (`src/lib/config.svelte.ts`; `monitorMapConfig()` throws before it is called).
 - `src/router.ts` creates the sv-router instance. `src/lib/routes.ts` is the eager `monitorMapRoutes`:
   layout `MonitorMapLayout`, `/` is `MainMapView`, `/monitor/:id` a lazy `MonitorDetailPanel`.
   `src/lib/lazy-routes.ts` is the on-demand variant.
-- **Who is logged in:** the host owns `globalThis.USER`, and the map only reads its `is_authenticated`
-  and `api_token` (`src/lib/user.svelte.ts`). A host that changes it while the map is showing calls
+- **Who is logged in:** the host owns `globalThis.USER`, and the map only reads its `is_authenticated`,
+  `api_token` and, with saving on, `id` (`src/lib/user.svelte.ts`). A host that changes it while the map is showing calls
   `monitorMapUserChanged()`.
 
 ### Map and data
@@ -126,6 +126,15 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   basemap store.
 - **Labels, help text and monitor types** come from map-sdk and the server's metadata. Only
   monitor-map's own rows are labeled here.
+- **Saved settings** live in `src/lib/settings/` (`storage.ts`, `key.ts`, `entry.ts`, `prune.ts`,
+  `saved-settings.svelte.ts`), on only when `configureMonitorMap` gets `savedSettings`. The order:
+  saved values go into `mapOptions` before `initMapOptions` fills in defaults; the prune of keys the
+  toolbar no longer offers runs after the metadata loads; Reset is monitor-map's own row, and only
+  with saving on (otherwise map-sdk's Reset). A signed-in Reset leaves an empty entry, so a later
+  read doesn't copy the signed-out settings back; only the signed-out key is removed. A remount in
+  the same page keeps the session's settings and doesn't re-read storage. A user change with the map
+  open applies that user's settings, pollutant included, even with `?pollutant=` in the URL, which
+  only decides what the page opens with (`startupSelection`, `mountSelection`).
 - **Icons** are snippets in `MonitorMapLayout`; `row-icons.ts` has only the EV level markers.
 - **Wide or narrow** is map-sdk's choice, measured on `MapShell`'s outer box (`layoutRoot`), so opening
   the panel doesn't collapse the toolbar. `isWideLayout()` (`src/lib/map/layout.ts`) is for event

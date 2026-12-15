@@ -123,11 +123,12 @@ note that it has no current readings; an unknown id gets "Monitor not found."
 #### Who is logged in
 
 The host page tells the map who is logged in through a global `USER` object
-(`globalThis.USER`). The map only reads it, and reads two fields:
+(`globalThis.USER`). The map only reads it, and reads three fields:
 
 - `is_authenticated`: when truthy, the panel shows the alerts subscription control.
 - `api_token`: sent with subscription requests when it is a non-empty string. Otherwise no
   token is sent and the request relies on the session cookie.
+- `id`: hashed into the storage key for saved settings. Read only when `savedSettings` is on.
 
 A host that sets `USER` once, before the map loads, needs nothing else. A host that changes it
 while the map is showing (replacing the object or editing a field) calls
@@ -143,6 +144,34 @@ monitorMapUserChanged();
 ```
 
 Both fields stay as described here through 5.0.
+
+### Saved settings
+
+The map can keep what a person sets (the options in the toolbar, the pollutant and the basemap)
+and bring it back on the next visit. It is off unless you ask:
+
+```ts
+configureMonitorMap({ maptilerKey: "...", nrelKey: "...", savedSettings: true });
+// or your own store:
+configureMonitorMap({ maptilerKey: "...", nrelKey: "...", savedSettings: { storage } });
+```
+
+`true` uses `localStorage`. `storage` is a `SettingsStorage`: `getItem`, `setItem` and
+`removeItem`, which must answer synchronously. For an asynchronous store, load it into memory
+first and pass the in-memory object.
+
+- **Per person and device.** Settings are stored under `sjvair-map:settings:anon` when nobody is
+  logged in and `sjvair-map:settings:user:<hash>` for a signed-in user. The hash comes from
+  `USER.id`, so one device keeps a separate set for each person. When the person changes with the
+  map open (`monitorMapUserChanged()`), their saved settings apply, including their pollutant.
+- **Only what the person changed.** An entry holds the options that differ from the defaults.
+  Options the toolbar no longer offers are dropped.
+- **The URL decides what the page opens with.** `?pollutant=` wins over a saved pollutant when the
+  page loads.
+- **Reset clears.** The Reset row in the Settings group puts the defaults back and clears the
+  saved settings.
+- **Storage that throws means no saving.** If reading or writing throws, or `localStorage` is
+  blocked, the map starts from the defaults and says nothing.
 
 ### Cancelling requests
 

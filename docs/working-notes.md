@@ -75,6 +75,23 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   talks to whatever runs on :8000 (e.g. "Weather station data isn't available right now" when that
   server lacks the endpoints).
 
+## Saved settings
+
+- **Test storage that throws on access, not only on read and write.** Reaching `localStorage` can
+  throw too (blocked cookies), so a getter that throws is its own spec.
+- **A spec for behavior another layer already gives passes before the change.** Break that layer
+  for a moment and watch the spec fail, or it guards nothing.
+- **eslint's `svelte/prefer-svelte-reactivity` flags any `new Set` or `new Map` in a `.svelte.ts`
+  file,** even a local one that isn't reactive. Use arrays, or a plain `.ts` module.
+- **`ToolbarHarness` reads the props it passes to `createMonitorMapToolbar` once, in `untrack`.**
+  `rerender` changes only the ones read through getters (`metaLoaded`, `initialized`).
+- **map-sdk's `action` row doesn't go through `OptionsToolbar`'s `onchange`.** The harness's
+  `onchanged` spy is how a spec tells monitor-map's Reset from map-sdk's.
+- **A URL-driven pollutant change saves nothing.** So the entry isn't always the latest choice,
+  and a remount must not re-read it (`mountSelection`).
+- **`basemap.select(id)` with the id already applied doesn't reload the style,** so selecting it
+  again in `onMount` is safe.
+
 ## Weather stations
 
 - **Call `weatherStationsOptions` inside the `$derived` that builds the toolbar.** map-sdk copies the
