@@ -83,3 +83,9 @@ export function savedSettings(): SavedSettings | null {
 	}
 	return made.store;
 }
+
+/**
+ * Whose entry is in `mapOptions` now, and its keys: module state, so a remount of the layout with
+ * the same key doesn't read it again, and a switch of person knows which keys to put back.
+ */
+export const appliedSettings: { key: string | null; keys: string[] } = { key: null, keys: [] };

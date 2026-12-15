@@ -7,8 +7,10 @@
 	} from "@sjvair/map-sdk";
 	import type { MonitorsMeta } from "@sjvair/sdk";
 	import en from "@sjvair/map-sdk/messages/en.json";
+	import { untrack } from "svelte";
 	import { createMonitorMapToolbar } from "$lib/options/monitor-map-toolbar.svelte.js";
 	import type { ToolbarIcons } from "$lib/options/toolbar-groups";
+	import type { SavedSettings } from "$lib/settings/saved-settings.svelte.js";
 
 	interface Props {
 		/** Called after each change is applied, with what the toolbar passed. */
@@ -19,9 +21,26 @@
 		english?: boolean;
 		/** Called with each reading passed to the weather store. */
 		onreading?: (reading: string) => void;
+		/** Saved settings to apply and save to; without it, saving is off. */
+		saved?: SavedSettings;
+		/** Whether the manager has its metadata (it can arrive after mount). */
+		metaLoaded?: boolean;
+		/** What the manager reports as `initialized`. */
+		initialized?: boolean;
+		/** Whether the page's URL has a valid `?pollutant=`. */
+		urlPollutant?: boolean;
 	}
 
-	let { onchanged, withSearch = false, english = false, onreading }: Props = $props();
+	let {
+		onchanged,
+		withSearch = false,
+		english = false,
+		onreading,
+		saved,
+		metaLoaded = true,
+		initialized = false,
+		urlPollutant = false
+	}: Props = $props();
 	const messages: Record<string, string> = en;
 
 	const icon: OptionIcon = { svg: "<svg></svg>" };
@@ -91,6 +110,9 @@
 				{ id: "streets-dark", style: "", basemap: "Streets", name: "Dark" }
 			],
 			defaultId: "streets",
+			resolve(id: string) {
+				return id === "streets" || id === "streets-dark" ? id : "streets";
+			},
 			get current() {
 				return current;
 			},
@@ -107,7 +129,12 @@
 		get pollutant() {
 			return pollutant;
 		},
-		meta,
+		get meta() {
+			return metaLoaded ? meta : null;
+		},
+		get initialized() {
+			return initialized;
+		},
 		setPollutant(p: "pm25" | "o3") {
 			pollutant = p;
 		}
@@ -119,7 +146,10 @@
 		}
 	};
 
-	const toolbar = createMonitorMapToolbar(map, manager, icons, weather);
+	// Read once, as the layout does.
+	const toolbar = untrack(() =>
+		createMonitorMapToolbar(map, manager, icons, weather, saved ?? null, { urlPollutant })
+	);
 
 	function onchange(next: OptionValues, changed: string[]) {
 		toolbar.onchange(next, changed);

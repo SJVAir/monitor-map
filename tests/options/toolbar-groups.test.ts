@@ -10,6 +10,7 @@ import type {
 	MonitorsOptions,
 	MonitorsOptionsInput,
 	OptionCheckbox,
+	OptionRow,
 	OptionsPreset
 } from "@sjvair/map-sdk";
 
@@ -68,8 +69,9 @@ function fakeMonitors() {
 	return { monitors, calls };
 }
 
+const settingsRows: OptionRow[] = [{ kind: "checkbox", id: "clustered", label: "Clusters" }];
 const settings: OptionsPreset = {
-	groups: [{ id: "settings", label: "Settings", rows: [] }],
+	groups: [{ id: "settings", label: "Settings", rows: settingsRows }],
 	defaults: { basemap: "streets" }
 };
 const hms = {
@@ -86,7 +88,7 @@ const meta = {
 	default_pollutant: "o3"
 } as unknown as MonitorsMeta;
 
-function build(m: MonitorsMeta | null, selection: string | null = "pm25") {
+function build(m: MonitorsMeta | null, selection: string | null = "pm25", reset?: OptionRow) {
 	const fake = fakeMonitors();
 	const toolbar = buildToolbar({
 		monitors: fake.monitors,
@@ -97,7 +99,8 @@ function build(m: MonitorsMeta | null, selection: string | null = "pm25") {
 		selection,
 		layersLabel: "Layers",
 		overlaysLabel: "Overlays",
-		icons
+		icons,
+		reset
 	});
 	return { ...fake, toolbar };
 }
@@ -223,5 +226,22 @@ describe("buildToolbar", () => {
 			"ev:lvl3": true,
 			wind: false
 		});
+	});
+
+	it("appends the reset row to Settings after a separator when given", () => {
+		const reset: OptionRow = {
+			kind: "action",
+			id: "reset",
+			label: "Reset",
+			icon: icons.reset,
+			onclick: () => {}
+		};
+		const rows = build(meta, "pm25", reset).toolbar.groups[4].rows;
+		expect(rows.slice(0, -2)).toEqual(settingsRows);
+		expect(rows.slice(-2)).toEqual([{ kind: "separator", id: "separator-reset" }, reset]);
+	});
+
+	it("keeps the preset's Settings rows without a reset row", () => {
+		expect(build(meta).toolbar.groups[4].rows).toEqual(settingsRows);
 	});
 });
