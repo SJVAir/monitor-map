@@ -20,6 +20,20 @@ export function startupSelection(urlParam: unknown, saved: unknown): PollutantSe
 	return parsePollutantParam(urlParam) ?? parsePollutantParam(saved);
 }
 
+/**
+ * The selection a layout mount opens on. The saved pollutant counts only on the mount that applies
+ * the entry (the saved key isn't `appliedKey` yet): a remount with the same person keeps the
+ * session's state, which a URL-driven change may have moved away from what's saved.
+ */
+export function mountSelection(
+	urlParam: unknown,
+	saved: { key: string; read(): Record<string, unknown> } | null,
+	appliedKey: string | null
+): PollutantSelection | null {
+	const applying = saved !== null && saved.key !== appliedKey;
+	return startupSelection(urlParam, applying ? saved.read().pollutant : undefined);
+}
+
 /** A pollutant the map can show, or null. */
 export function asPollutant(value: unknown): MonitorsPollutant | null {
 	return value === "pm25" || value === "o3" ? value : null;

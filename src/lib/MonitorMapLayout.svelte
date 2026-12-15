@@ -61,10 +61,10 @@
 	import {
 		applyPollutantSelection,
 		currentSelection,
-		parsePollutantParam,
-		startupSelection
+		mountSelection,
+		parsePollutantParam
 	} from "$lib/options/pollutant-param";
-	import { savedSettings } from "$lib/settings/saved-settings.svelte.js";
+	import { appliedSettings, savedSettings } from "$lib/settings/saved-settings.svelte.js";
 	import Search from "$lib/search/Search.svelte";
 	import { useMonitorMapRouter } from "./router-context";
 
@@ -108,6 +108,9 @@
 
 	// The current person's saved settings, or null when the host left saving off.
 	const saved = savedSettings();
+	// Whose entry was applied before this mount: the toolbar applies the entry only if it isn't
+	// this person's, and only then does the saved pollutant count (`mountSelection`).
+	const appliedKey = appliedSettings.key;
 
 	// The toolbar's groups, defaults and values, and where its changes go. A valid `?pollutant=`
 	// wins over the saved one.
@@ -120,8 +123,8 @@
 		{ urlPollutant: parsePollutantParam(route.search.pollutant) !== null }
 	);
 
-	// The pollutant the map opens on: the URL's, else the saved one.
-	const startPollutant = startupSelection(route.search.pollutant, saved?.read().pollutant);
+	// The pollutant the map opens on: the URL's, else the saved one on the mount that applies it.
+	const startPollutant = mountSelection(route.search.pollutant, saved, appliedKey);
 
 	// Stations load the first time the row is turned on.
 	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
@@ -138,15 +141,13 @@
 	// The load screen stays up until the monitors load, so a failure has to be shown on it.
 	const loadFailed = $derived(monitorsStore.dataSource.status.state === "error");
 
-	function loadMonitors() {
+	function loadMonitors(pollutant = mountSelection(route.search.pollutant, saved, appliedKey)) {
 		// A rejected init() can be retried: a later call starts a fresh run.
 		// "none" loads the default pollutant (init() ignores it).
-		monitorsManager
-			.init(startupSelection(route.search.pollutant, saved?.read().pollutant))
-			.catch((error) => console.error(error));
+		monitorsManager.init(pollutant).catch((error) => console.error(error));
 	}
 
-	loadMonitors();
+	loadMonitors(startPollutant);
 
 	const panelOpen = $derived(route.pathname.startsWith(`${basePath}/monitor/`));
 	const selectedId = $derived(panelOpen ? route.params.id : undefined);
@@ -298,7 +299,7 @@
 		{#if loadFailed}
 			<LoadError
 				message="Couldn't load air monitors."
-				onretry={() => retryMonitorsLoad(monitorsStore, loadMonitors)}
+				onretry={() => retryMonitorsLoad(monitorsStore, () => loadMonitors())}
 			/>
 		{/if}
 	{/snippet}

@@ -3,6 +3,7 @@ import {
 	applyPollutantSelection,
 	asPollutant,
 	currentSelection,
+	mountSelection,
 	parsePollutantParam,
 	startupSelection
 } from "$lib/options/pollutant-param";
@@ -44,6 +45,27 @@ describe("startupSelection", () => {
 
 	it("is null with neither", () => {
 		expect(startupSelection(undefined, undefined)).toBeNull();
+	});
+});
+
+describe("mountSelection", () => {
+	const saved = (pollutant: string) => ({ key: "anon", read: () => ({ pollutant }) });
+
+	it("uses the saved pollutant on the mount that applies the entry", () => {
+		expect(mountSelection(undefined, saved("none"), null)).toBe("none");
+	});
+
+	it("ignores the saved pollutant on a remount with the same key", () => {
+		expect(mountSelection(undefined, saved("none"), "anon")).toBeNull();
+	});
+
+	it("uses it again for a new person's key", () => {
+		expect(mountSelection(undefined, saved("o3"), "user:1")).toBe("o3");
+	});
+
+	it("lets the URL win, and is null with saving off", () => {
+		expect(mountSelection("pm25", saved("none"), null)).toBe("pm25");
+		expect(mountSelection(undefined, null, null)).toBeNull();
 	});
 });
 

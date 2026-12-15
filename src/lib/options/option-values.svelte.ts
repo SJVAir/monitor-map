@@ -94,6 +94,8 @@ export function bindBasemap(
 	keep = false
 ): () => void {
 	if (keep && basemap.select && basemap.current !== undefined) {
+		// A fallback during this select is reported before onFallback is subscribed below; reading
+		// `current` right after covers it.
 		if (typeof mapOptions.basemap === "string") basemap.select(mapOptions.basemap);
 		mapOptions.basemap = basemap.current;
 	} else {
