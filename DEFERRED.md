@@ -7,18 +7,6 @@ triggers before starting work.
 
 Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved here on 2026-12-14.
 
-## Do first
-
-- **The "paints the narrow options panel above the legend" spec keeps failing in WebKit.** _Found
-  2026-11-25 (#146); updated 2026-12-14._ In `tests/browser/legend-stacking.test.ts`. CI's `webkit`
-  job failed on it in four of its last five runs: three times in a row on #146 before passing, then
-  on #147, which changes only docs. It passed first time on #144 and #145. Each failure was the same:
-  the open options panel and the legend didn't overlap before the poll at line 89 ran out. Chromium
-  passes. The cause isn't known, so it could be the spec or a real problem for phones using Safari.
-  The spec doesn't park the pointer, and the toolbar measures itself a frame late, so check those
-  first. **Why deferred:** the user is finishing other work first
-  (2026-12-14). **Revisit** as the next task in this repo: the job runs on every PR into `main`.
-
 ## Open
 
 - **The stale-value check, or all of saving, still lives in monitor-map.** _Deferred 2026-12-15
