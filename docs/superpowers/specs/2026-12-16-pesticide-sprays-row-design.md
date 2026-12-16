@@ -16,9 +16,12 @@ changes here.
 
 - **Pin `@sjvair/map-sdk` 1.4.0** (the release carrying the preset). Until it exists, test with
   `npm run map-sdk:pack` and `npm install --no-save` (never committed; `docs/working-notes.md`).
-- **`@lucide/svelte`:** the lockfile moves to a version with `paint-gun` (installed 1.46.0 lacks
-  it; 1.93.0 has it). The `^1.46.0` range is raised to that version so a fresh install can't
-  resolve one without it.
+- **`@lucide/svelte`:** upgraded, not the path embedded. `paint-gun` first ships in 1.75.0
+  (installed 1.46.0 lacks it; latest 1.93.0). The range becomes `^1.75.0` and the lockfile the
+  latest 1.x. The 12 other icons monitor-map imports (chevrons, credit-card, x, zap, bell-check,
+  bell-off, info, map-pin, search, maximize, square-x) all exist in 1.93.0; the plan checks their
+  look in the toolbar and panel, and a 1.x minor adds icons without renaming. `PaintGunIcon` is
+  imported from `@lucide/svelte/icons/paint-gun` like the others.
 - **Store:** `createSprayNoticesStore()` in `src/lib/stores.svelte.ts` (from
   `@sjvair/map-sdk/stores`, so `./core` stays off the map engine). `init` on the first turn-on,
   and it refreshes only while the row is on (`pollWhenWanted`), as the weather stations store;
