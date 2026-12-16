@@ -3,6 +3,7 @@ import type {
 	OptionCheckbox,
 	OptionGroup,
 	OptionIcon,
+	OptionRow,
 	OptionsPreset,
 	OptionValues
 } from "@sjvair/map-sdk";
@@ -63,8 +64,10 @@ export function buildToolbar(input: {
 	layersLabel: string;
 	overlaysLabel: string;
 	icons: ToolbarIcons;
+	/** A row put last in Settings, after a separator (monitor-map's own Reset, with saving on). */
+	reset?: OptionRow;
 }): OptionsPreset {
-	const { icons, meta, selection, hms, weather, settings } = input;
+	const { icons, meta, selection, hms, weather, settings, reset } = input;
 	const pollutants = mapPollutants(meta);
 	const monitors = input.monitors.groups({
 		types: monitorTypes(meta),
@@ -131,7 +134,14 @@ export function buildToolbar(input: {
 			...monitors.groups.map((g) => ({ ...g, cluster: "monitors" })),
 			layers,
 			overlays,
-			...settings.groups.map((g) => ({ ...g, cluster: "options" }))
+			...settings.groups.map((g) => ({
+				...g,
+				cluster: "options",
+				rows:
+					reset && g.id === "settings"
+						? [...g.rows, { kind: "separator" as const, id: "separator-reset" }, reset]
+						: g.rows
+			}))
 		],
 		defaults
 	};

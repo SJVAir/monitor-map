@@ -51,7 +51,12 @@
 		monitorsStore,
 		weatherStationsStore
 	} from "$lib/stores.svelte.js";
-	import { bindBasemap, mapOptions, monitorsDisplay } from "$lib/options/option-values.svelte.js";
+	import {
+		bindBasemap,
+		mapOptions,
+		monitorsDisplay,
+		selectSessionBasemap
+	} from "$lib/options/option-values.svelte.js";
 	import { createMonitorMapToolbar } from "$lib/options/monitor-map-toolbar.svelte.js";
 	import type { ToolbarIcons } from "$lib/options/toolbar-groups";
 	import { ROW_ICONS } from "$lib/options/row-icons";
@@ -61,8 +66,10 @@
 	import {
 		applyPollutantSelection,
 		currentSelection,
+		mountSelection,
 		parsePollutantParam
 	} from "$lib/options/pollutant-param";
+	import { appliedSettings, savedSettings } from "$lib/settings/saved-settings.svelte.js";
 	import Search from "$lib/search/Search.svelte";
 	import { useMonitorMapRouter } from "./router-context";
 
@@ -104,29 +111,52 @@
 		weatherPrecipitation: weatherPrecipitationIcon
 	};
 
-	// The toolbar's groups, defaults and values, and where its changes go.
-	const toolbarOptions = createMonitorMapToolbar(map, monitorsManager, icons, weatherStationsStore);
+	// The current person's saved settings, or null when the host left saving off.
+	const saved = savedSettings();
+	// Whose entry was applied before this mount: the toolbar applies the entry only if it isn't
+	// this person's, and only then does the saved pollutant count (`mountSelection`).
+	const appliedKey = appliedSettings.key;
+
+	// The toolbar's groups, defaults and values, and where its changes go. A valid `?pollutant=`
+	// wins over the saved one.
+	const toolbarOptions = createMonitorMapToolbar(
+		map,
+		monitorsManager,
+		icons,
+		weatherStationsStore,
+		saved,
+		{ urlPollutant: parsePollutantParam(route.search.pollutant) !== null }
+	);
+
+	// With saving on, the map opens on the session's basemap. Selected here, before MapView's effect
+	// creates the GL map with the style of `current`; in onMount it would load a second style.
+	selectSessionBasemap(map.basemap, saved !== null);
+
+	// The pollutant the map opens on: the URL's, else the saved one on the mount that applies it.
+	const startPollutant = mountSelection(route.search.pollutant, saved, appliedKey);
 
 	// Stations load the first time the row is turned on.
 	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
 	// ...and they poll only while it is on (this also resumes a remount's paused store).
 	pollWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
 
-	// "?pollutant=none" must turn monitors off before the effects below first run, so the
-	// state->URL effect never sees monitors on and overwrites the param.
-	if (parsePollutantParam(route.search.pollutant) === "none") {
+	// "?pollutant=none" (or a saved "none" without a URL pollutant) must turn monitors off before
+	// the effects below first run, so the state->URL effect never sees monitors on and overwrites
+	// the param.
+	if (startPollutant === "none") {
 		monitorsDisplay.monitorsOn = false;
 	}
 
 	// The load screen stays up until the monitors load, so a failure has to be shown on it.
 	const loadFailed = $derived(monitorsStore.dataSource.status.state === "error");
 
-	function loadMonitors() {
+	function loadMonitors(pollutant = mountSelection(route.search.pollutant, saved, appliedKey)) {
 		// A rejected init() can be retried: a later call starts a fresh run.
-		monitorsManager.init(route.search.pollutant).catch((error) => console.error(error));
+		// "none" loads the default pollutant (init() ignores it).
+		monitorsManager.init(pollutant).catch((error) => console.error(error));
 	}
 
-	loadMonitors();
+	loadMonitors(startPollutant);
 
 	const panelOpen = $derived(route.pathname.startsWith(`${basePath}/monitor/`));
 	const selectedId = $derived(panelOpen ? route.params.id : undefined);
@@ -228,8 +258,9 @@
 	});
 
 	onMount(() => {
-		// Each mount opens on the default basemap; a basemap that fails to load reverts the value.
-		const unbindBasemap = bindBasemap(map.basemap);
+		// Without saving, each mount opens on the default basemap; with it, on the one selected at
+		// setup. A basemap that fails to load reverts the value.
+		const unbindBasemap = bindBasemap(map.basemap, saved !== null);
 		// A failed load leaves its layer empty (map-sdk's legend shows the status); log it once.
 		for (const store of [hmsSmokeStore, hmsFireStore, collocationSitesStore]) {
 			store.init().catch(console.error);
@@ -277,7 +308,7 @@
 		{#if loadFailed}
 			<LoadError
 				message="Couldn't load air monitors."
-				onretry={() => retryMonitorsLoad(monitorsStore, loadMonitors)}
+				onretry={() => retryMonitorsLoad(monitorsStore, () => loadMonitors())}
 			/>
 		{/if}
 	{/snippet}

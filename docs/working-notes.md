@@ -75,6 +75,30 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   talks to whatever runs on :8000 (e.g. "Weather station data isn't available right now" when that
   server lacks the endpoints).
 
+## Saved settings
+
+- **Test storage that throws on access, not only on read and write.** Reaching `localStorage` can
+  throw too (blocked cookies), so a getter that throws is its own spec.
+- **A spec for behavior another layer already gives passes before the change.** Break that layer
+  for a moment and watch the spec fail, or it guards nothing.
+- **eslint's `svelte/prefer-svelte-reactivity` flags any `new Set` or `new Map` in a `.svelte.ts`
+  file,** even a local one that isn't reactive. Use arrays, or a plain `.ts` module.
+- **`ToolbarHarness` reads the props it passes to `createMonitorMapToolbar` once, in `untrack`.**
+  `rerender` changes only the ones read through getters (`metaLoaded`, `initialized`).
+- **map-sdk's `action` row doesn't go through `OptionsToolbar`'s `onchange`.** The harness's
+  `onchanged` spy is how a spec tells monitor-map's Reset from map-sdk's.
+- **A URL-driven pollutant change saves nothing.** So the entry isn't always the latest choice,
+  and a remount must not re-read it (`mountSelection`).
+- **Select a remount's basemap during setup, not in `onMount`.** MapView creates the GL map in its
+  own effect, which runs before the parent's `onMount`, with the style of `basemap.current`; a
+  later select loads a second style over the default. Before the GL map is attached, `select` only
+  changes `current` (`selectSessionBasemap`).
+- **To check blocked storage in a real page, replace `localStorage` before the app's scripts run.**
+  Over the DevTools protocol, `Page.addScriptToEvaluateOnNewDocument` with a getter that throws,
+  then navigate. Setting it from the console after load tests nothing: the store is already made.
+- **A monitor type the pollutant doesn't report has no row.** Under Ozone, PurpleAir isn't offered,
+  so a browser check that hides a type must pick the pollutant first.
+
 ## Weather stations
 
 - **Call `weatherStationsOptions` inside the `$derived` that builds the toolbar.** map-sdk copies the

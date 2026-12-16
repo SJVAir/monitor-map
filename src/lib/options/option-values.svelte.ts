@@ -74,12 +74,38 @@ function isWeatherReading(value: unknown): value is WeatherReading {
 	return (WEATHER_READINGS as readonly unknown[]).includes(value);
 }
 
-/** Shows the default basemap on each mount and follows fallbacks; returns the unsubscribe. */
-export function bindBasemap(basemap: {
+interface BoundBasemap {
 	defaultId: string;
 	onFallback(handler: (id: string) => void): () => void;
-}): () => void {
-	mapOptions.basemap = basemap.defaultId;
+}
+
+/**
+ * With `keep` (saving on), selects the basemap already in `mapOptions` on a new map's basemap store.
+ * Call during component setup: MapView creates the GL map in an effect, with the style of
+ * `current`, so a select made later (in `onMount`) would load a second style over the default.
+ */
+export function selectSessionBasemap(basemap: { select(id: string): void }, keep: boolean): void {
+	if (keep && typeof mapOptions.basemap === "string") basemap.select(mapOptions.basemap);
+}
+
+/**
+ * Binds `mapOptions.basemap` to a newly mounted map's basemap. Without `keep`, the map opens on the
+ * default basemap. With `keep` (saving on), the value becomes the id the map shows: the one
+ * `selectSessionBasemap` selected at setup, resolved. Follows fallbacks; returns the unsubscribe.
+ */
+export function bindBasemap(basemap: BoundBasemap, keep?: false): () => void;
+export function bindBasemap(basemap: BoundBasemap & { current: string }, keep: boolean): () => void;
+export function bindBasemap(
+	basemap: BoundBasemap & { current?: string },
+	keep = false
+): () => void {
+	if (keep && basemap.current !== undefined) {
+		// A fallback during the setup select was reported before onFallback is subscribed below;
+		// reading `current` covers it.
+		mapOptions.basemap = basemap.current;
+	} else {
+		mapOptions.basemap = basemap.defaultId;
+	}
 	return basemap.onFallback((id) => {
 		mapOptions.basemap = id;
 	});

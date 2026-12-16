@@ -16,3 +16,4 @@ export {
 export { monitorsManager } from "./monitors/monitors.svelte.js";
 export { monitorMapUserChanged } from "./user.svelte.js";
 export type { MonitorsManager, MonitorsInitOptions } from "./monitors/monitors.svelte.js";
+export type { SettingsStorage } from "./settings/storage";
