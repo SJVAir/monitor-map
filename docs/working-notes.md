@@ -35,6 +35,11 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
     npx vitest run --project browser
   ```
 
+- **Wait for a transition to finish before measuring what it moves.** Under load, WebKit can hold
+  a 200ms slide at its start for over a second (the narrow options panel stayed off-screen, failing
+  `legend-stacking`). Await `el.getAnimations()`'s `finished` rather than lengthening a poll.
+- **Reproduce a CI-only WebKit failure by starving the container:** add `--cpus=0.5` to the
+  `podman run` above. `legend-stacking` then failed every run, and passed every run without it.
 - **Read counters before the click, not after.** WebKit can finish the chart's resize rebuild before
   the next assertion.
 - **WebKit lacks some Chromium DOM APIs.** `Element.moveBefore` broke the monitor chart there

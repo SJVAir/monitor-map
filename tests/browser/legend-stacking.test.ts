@@ -86,6 +86,13 @@ it("paints the narrow options panel above the legend", async () => {
 	).find((b) => b.textContent?.trim() === "First");
 	section?.click();
 
+	// The panel slides in (map-sdk's 200ms `translate` transition). On a busy runner WebKit can hold
+	// it off-screen for over a second before it moves, past the poll below: wait for the slide.
+	await Promise.all(
+		panel()!
+			.getAnimations()
+			.map((a) => a.finished)
+	);
 	await expect.poll(() => hitWhereTheyOverlap(panel()!, legend())).not.toBeNull();
 	// While the panel covers the map, MapView makes the overlays inert, which takes the legend
 	// out of hit testing but not out of painting: lift it for the probe.
