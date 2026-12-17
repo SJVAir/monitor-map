@@ -91,10 +91,8 @@ describe("monitor-map's options toolbar", () => {
 				.elements()
 				.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim());
 		const order = names();
-		expect(order.indexOf("mapsdk_options_weather_stations")).toBeLessThan(
-			order.indexOf("EV Chargers")
-		);
-		expect(order.indexOf("EV Chargers")).toBeGreaterThan(-1);
+		expect(order.indexOf("EV Chargers")).toBe(order.length - 1);
+		expect(order.indexOf("mapsdk_options_weather_stations")).toBe(order.length - 2);
 		await expect
 			.element(screen.getByRole("radio", { name: "mapsdk_weather_reading_temperature" }))
 			.not.toBeInTheDocument();
@@ -129,8 +127,8 @@ describe("monitor-map's options toolbar", () => {
 			.elements()
 			.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim());
 		const at = (n: string) => order.indexOf(n);
-		expect(at("mapsdk_spray_notices_row")).toBeGreaterThan(at("mapsdk_options_hms"));
-		expect(at("mapsdk_spray_notices_row")).toBeLessThan(at("mapsdk_options_weather_stations"));
+		expect(at("mapsdk_spray_notices_row")).toBe(at("mapsdk_options_fire_smoke") + 1);
+		expect(at("mapsdk_options_weather_stations")).toBe(at("mapsdk_spray_notices_row") + 1);
 		await row.click();
 		expect(mapOptions.sprayNotices).toBe(true);
 	});
