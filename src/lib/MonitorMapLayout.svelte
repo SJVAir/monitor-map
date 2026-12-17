@@ -15,6 +15,7 @@
 	import MapIcon from "@lucide/svelte/icons/map";
 	import Navigation2Icon from "@lucide/svelte/icons/navigation-2";
 	import NetworkIcon from "@lucide/svelte/icons/network";
+	import PaintGunIcon from "@lucide/svelte/icons/paint-gun";
 	import RadioTowerIcon from "@lucide/svelte/icons/radio-tower";
 	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
 	import SettingsIcon from "@lucide/svelte/icons/settings";
@@ -103,6 +104,7 @@
 		reset: resetIcon,
 		evLevel2: { svg: ROW_ICONS.evLevel2 },
 		evLevel3: { svg: ROW_ICONS.evLevel3 },
+		sprayNotices: sprayNoticesIcon,
 		weatherStations: weatherStationsIcon,
 		weatherTemperature: weatherTemperatureIcon,
 		weatherHumidity: weatherHumidityIcon,
@@ -350,6 +352,7 @@
 {#snippet layersIcon()}<LayersIcon size={20} color="#708090" />{/snippet}
 {#snippet fireAndSmokeIcon()}<FlameIcon size={18} color="#ff4500" />{/snippet}
 {#snippet evStationsIcon()}<EvChargerIcon size={18} color="#708090" />{/snippet}
+{#snippet sprayNoticesIcon()}<PaintGunIcon size={18} color="#708090" />{/snippet}
 {#snippet weatherStationsIcon()}<CloudSunIcon size={18} color="#708090" />{/snippet}
 {#snippet weatherTemperatureIcon()}<ThermometerIcon size={18} color="#ff4500" />{/snippet}
 {#snippet weatherHumidityIcon()}<DropletsIcon size={18} color="#1e90ff" />{/snippet}

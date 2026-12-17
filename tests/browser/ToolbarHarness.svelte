@@ -70,6 +70,7 @@
 			"evLevel2",
 			"evLevel3",
 			"weatherStations",
+			"sprayNotices",
 			"weatherTemperature",
 			"weatherHumidity",
 			"weatherDewpoint",

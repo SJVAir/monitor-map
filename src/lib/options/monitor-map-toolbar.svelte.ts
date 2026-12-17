@@ -2,6 +2,7 @@ import {
 	hmsOptions,
 	monitorsOptions,
 	settingsGroup,
+	sprayNoticesOptions,
 	weatherStationsOptions,
 	type MapContext,
 	type OptionsPreset,
@@ -74,6 +75,8 @@ export function createMonitorMapToolbar(
 			// In the $derived, as hmsOptions: the reading labels are read when it's called, from
 			// metadata that arrives later (map-sdk caches the answers per map).
 			weather: weatherStationsOptions(map, { icons: weatherIcons }),
+			// In the $derived too: the label comes from map.messages when it is called.
+			sprayNotices: sprayNoticesOptions(map, { icons: { row: icons.sprayNotices } }),
 			meta: manager.meta,
 			selection: currentSelection(manager.pollutant, monitorsDisplay.monitorsOn),
 			layersLabel: map.messages("mapsdk_options_layers"),

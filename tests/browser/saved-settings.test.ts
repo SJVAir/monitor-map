@@ -106,6 +106,17 @@ describe("saved settings in the toolbar", () => {
 		await expect.element(screen.getByRole("checkbox", { name: "Wind" })).toBeChecked();
 	});
 
+	it("opens a saved 5.2 entry without the spray key with the row off", async () => {
+		const { screen, trigger } = await setup({ [ANON_KEY]: { wind: true } });
+		expect(mapOptions.sprayNotices).toBe(false);
+		expect(mapOptions.wind).toBe(true);
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		await expect
+			.element(screen.getByRole("checkbox", { name: "mapsdk_spray_notices_row" }))
+			.not.toBeChecked();
+	});
+
 	it("keeps a saved type key when the metadata arrives after mount", async () => {
 		const { screen, items } = await setup(
 			{ [ANON_KEY]: { "type:purpleair": false } },

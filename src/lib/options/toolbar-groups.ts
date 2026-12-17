@@ -28,6 +28,7 @@ export interface ToolbarIcons {
 	reset: OptionIcon;
 	evLevel2: OptionIcon;
 	evLevel3: OptionIcon;
+	sprayNotices: OptionIcon;
 	weatherStations: OptionIcon;
 	weatherTemperature: OptionIcon;
 	weatherHumidity: OptionIcon;
@@ -59,6 +60,7 @@ export function buildToolbar(input: {
 	settings: OptionsPreset;
 	hms: { row: OptionCheckbox; defaults: OptionValues };
 	weather: { row: OptionCheckbox; defaults: OptionValues };
+	sprayNotices: { row: OptionCheckbox; defaults: OptionValues };
 	meta: MonitorsMeta | null;
 	selection: string | null;
 	layersLabel: string;
@@ -67,7 +69,7 @@ export function buildToolbar(input: {
 	/** A row put last in Settings, after a separator (monitor-map's own Reset, with saving on). */
 	reset?: OptionRow;
 }): OptionsPreset {
-	const { icons, meta, selection, hms, weather, settings, reset } = input;
+	const { icons, meta, selection, hms, weather, sprayNotices, settings, reset } = input;
 	const pollutants = mapPollutants(meta);
 	const monitors = input.monitors.groups({
 		types: monitorTypes(meta),
@@ -95,6 +97,8 @@ export function buildToolbar(input: {
 		cluster: "options",
 		rows: [
 			hms.row,
+			sprayNotices.row,
+			weather.row,
 			{
 				kind: "checkbox",
 				id: "evStations",
@@ -104,8 +108,7 @@ export function buildToolbar(input: {
 					{ kind: "checkbox", id: "ev:lvl2", label: "Level 2", icon: icons.evLevel2 },
 					{ kind: "checkbox", id: "ev:lvl3", label: "Level 3", icon: icons.evLevel3 }
 				]
-			},
-			weather.row
+			}
 		]
 	};
 	const overlaysDefaults: OptionValues = { wind: false };
@@ -122,6 +125,7 @@ export function buildToolbar(input: {
 		...monitors.defaults,
 		...hms.defaults,
 		...weather.defaults,
+		...sprayNotices.defaults,
 		...settings.defaults,
 		...layersDefaults,
 		...overlaysDefaults
