@@ -55,3 +55,17 @@ the toolbar browser spec's harness (the row shows, toggles, is saved and reset),
 monitor-map **5.3.0**, in this branch, after map-sdk 1.4.0 is published. A merge to `main`
 reaches production (sjvair.com builds `main` unpinned). Each merge and release needs the user's
 yes.
+
+## Addendum: the legend's open state is saved (the user, 2026-12-16)
+
+Asked after viewing the layer, approved as proposed, shipping in the same 5.3.0.
+
+- A click on the legend card's chevron saves whether the legend is open or folded. The phone's
+  automatic fold when a monitor panel opens (and unfold when it closes) is not saved.
+- On load the legend opens as it was last left; with nothing saved it starts open, as before.
+- The value lives in the same saved-settings entry. `pruneSaved` keeps it although it isn't a
+  toolbar row.
+- Only with saving on (`configureMonitorMap({ savedSettings })`); otherwise nothing changes.
+- **Reset reopens the legend** (the user's decision): Reset means back to how the map first looked.
+- The saved-settings rules hold: a user switch applies that user's entry; a remount in the same page
+  keeps the session's state and doesn't re-read storage; blocked storage changes nothing.
