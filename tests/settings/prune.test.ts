@@ -110,6 +110,7 @@ describe("pruneSaved", () => {
 		pruneSaved(saved, preset({ wind: false }, [wind]), same);
 		expect(saved).toEqual({ gone: true, wind: true });
 	});
+
 	it("keeps the legend's saved state, which is no toolbar row", () => {
 		const p = preset({ wind: false }, [wind]);
 		expect(LEGEND_COLLAPSED_KEY).toBe("legend:collapsed");

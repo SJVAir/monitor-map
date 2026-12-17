@@ -37,12 +37,16 @@ function valuesAt(items: Map<string, string>, key: string): unknown {
 	return raw === undefined ? undefined : JSON.parse(raw).values;
 }
 
-beforeEach(async () => {
-	// Fresh module state per test: what's in mapOptions and which key's entry it holds.
+/** The module state a fresh page starts with: what's in mapOptions and which key's entry it holds. */
+function resetModuleState() {
 	for (const key of Object.keys(mapOptions)) delete mapOptions[key];
 	monitorsDisplay.monitorsOn = true;
 	appliedSettings.key = null;
 	appliedSettings.keys = [];
+}
+
+beforeEach(async () => {
+	resetModuleState();
 	setUser(undefined);
 	await page.viewport(1280, 800);
 	await parkPointer();
@@ -301,13 +305,6 @@ describe("saved settings in the toolbar", () => {
 	});
 });
 
-/** A page load: the module state a fresh page starts with. */
-function freshPage() {
-	for (const key of Object.keys(mapOptions)) delete mapOptions[key];
-	appliedSettings.key = null;
-	appliedSettings.keys = [];
-}
-
 describe("the legend's saved state", () => {
 	it("saves a click on the chevron, and opens folded after a reload", async () => {
 		const first = await setup({}, { withLegend: true });
@@ -317,7 +314,8 @@ describe("the legend's saved state", () => {
 		const entry = valuesAt(first.items, ANON_KEY) as SavedValues;
 		first.screen.unmount();
 
-		freshPage();
+		// A reload.
+		resetModuleState();
 		const second = await setup({ [ANON_KEY]: entry }, { withLegend: true });
 		await expect.element(second.legend()).toHaveAttribute("aria-expanded", "false");
 		// The prune after the metadata keeps it.

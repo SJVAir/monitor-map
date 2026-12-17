@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import type { MapContext } from "@sjvair/map-sdk";
@@ -6,6 +6,11 @@ import "../../src/app.css";
 import Legend from "$lib/legend/Legend.svelte";
 
 const format = { number: (n: number) => String(n) };
+
+// The wide default; a test that needs a narrow screen sets its own.
+beforeEach(async () => {
+	await page.viewport(1280, 800);
+});
 
 function fakeMap(withSection: boolean): MapContext {
 	const legend = () => ({
