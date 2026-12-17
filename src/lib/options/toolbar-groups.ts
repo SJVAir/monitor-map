@@ -1,4 +1,5 @@
 import type {
+	ClusterType,
 	MonitorsOptions,
 	OptionCheckbox,
 	OptionGroup,
@@ -35,6 +36,18 @@ export interface ToolbarIcons {
 	weatherDewpoint: OptionIcon;
 	weatherWind: OptionIcon;
 	weatherPrecipitation: OptionIcon;
+}
+
+/**
+ * Marker Clusters' layers, each a switch on `clustered:<id>`: map-sdk's monitors and pesticide
+ * sprays, and EV Chargers, one switch for both levels.
+ */
+export function clusterTypes(icons: ToolbarIcons): ClusterType[] {
+	return [
+		{ id: "monitors", icon: icons.monitors },
+		{ id: "sprayNotices", icon: icons.sprayNotices },
+		{ id: "ev", label: "EV Chargers", icon: icons.evStations }
+	];
 }
 
 /** The metadata's monitor types, sorted by label. */

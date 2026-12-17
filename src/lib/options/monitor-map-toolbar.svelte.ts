@@ -21,7 +21,7 @@ import {
 	toolbarValues
 } from "./option-values.svelte.js";
 import { currentSelection, parsePollutantParam } from "./pollutant-param";
-import { buildToolbar, type ToolbarIcons } from "./toolbar-groups";
+import { buildToolbar, clusterTypes, type ToolbarIcons } from "./toolbar-groups";
 
 export interface MonitorMapToolbar {
 	/** The toolbar's groups and defaults, rebuilt as the metadata, pollutant and basemap change. */
@@ -72,7 +72,8 @@ export function createMonitorMapToolbar(
 			monitors,
 			settings: settingsGroup(map, {
 				icon: icons.settings,
-				clusters: { icon: icons.clusters },
+				// A switch per layer, on `clustered:<id>`; EV Chargers is one for both levels.
+				clusters: { icon: icons.clusters, types: clusterTypes(icons) },
 				basemap: { icons: { basemap: icons.basemap, theme: icons.theme } },
 				// With saving on, Reset is monitor-map's own row (below), so it can clear the entry.
 				reset: saved ? false : { icon: icons.reset }

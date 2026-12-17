@@ -8,7 +8,7 @@ import {
 	type MapContext
 } from "@sjvair/map-sdk";
 import type { MonitorsMeta } from "@sjvair/sdk";
-import { buildToolbar, type ToolbarIcons } from "$lib/options/toolbar-groups";
+import { buildToolbar, clusterTypes, type ToolbarIcons } from "$lib/options/toolbar-groups";
 
 // In the browser project because map-sdk's main entry (its presets) loads the map engine's CSS,
 // which Node can't import.
@@ -50,7 +50,7 @@ const meta = {
 it("defaults to the spec's table with map-sdk's presets", () => {
 	const { defaults } = buildToolbar({
 		monitors: monitorsOptions(map),
-		settings: settingsGroup(map),
+		settings: settingsGroup(map, { clusters: { types: clusterTypes(icons) } }),
 		hms: hmsOptions(map),
 		weather: weatherStationsOptions(map),
 		sprayNotices: sprayNoticesOptions(map),
@@ -65,7 +65,9 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		inactive: false,
 		inside: false,
 		collocationSites: false,
-		clustered: true,
+		"clustered:monitors": true,
+		"clustered:sprayNotices": true,
+		"clustered:ev": true,
 		fireAndSmoke: true,
 		weatherStations: false,
 		sprayNotices: false,

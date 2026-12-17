@@ -91,6 +91,31 @@ describe("monitor-map's options toolbar", () => {
 		await expect.element(screen.getByRole("checkbox", { name: "Level 2" })).toBeVisible();
 	});
 
+	it("offers a Marker Clusters switch per layer in Settings", async () => {
+		const { screen, onchanged, trigger } = await setup();
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		const clusters = screen.getByRole("checkbox", { name: "mapsdk_options_marker_clusters" });
+		await expect.element(clusters).toBeChecked();
+		const group = clusters.element().closest(".mapsdk-option-group")!;
+		const list = () => group.nextElementSibling as HTMLElement;
+		await expect.poll(() => list()?.matches(".mapsdk-option-children")).toBe(true);
+		const names = Array.from(list().querySelectorAll<HTMLInputElement>("input[type=checkbox]")).map(
+			(input) => [input.closest("label")?.textContent?.trim(), input.checked]
+		);
+		expect(names).toEqual([
+			["mapsdk_options_clusters_monitors", true],
+			["mapsdk_options_clusters_spray_notices", true],
+			["EV Chargers", true]
+		]);
+		onchanged.mockClear();
+		list().querySelectorAll<HTMLInputElement>("input[type=checkbox]")[2].click();
+		await expect.poll(() => onchanged.mock.calls.length).toBe(1);
+		expect(onchanged.mock.calls[0][1]).toEqual(["clustered:ev"]);
+		expect(mapOptions["clustered:ev"]).toBe(false);
+		expect(mapOptions["clustered:monitors"]).toBe(true);
+	});
+
 	it("puts Weather Stations before EV Chargers, its readings only while it's on", async () => {
 		const { screen, trigger } = await setup();
 		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
@@ -180,7 +205,9 @@ describe("monitor-map's options toolbar", () => {
 			inactive: false,
 			inside: false,
 			collocationSites: false,
-			clustered: true,
+			"clustered:monitors": true,
+			"clustered:sprayNotices": true,
+			"clustered:ev": true,
 			fireAndSmoke: true,
 			"ev:lvl2": false,
 			"ev:lvl3": false,
