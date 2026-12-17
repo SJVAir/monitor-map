@@ -11,7 +11,7 @@ import {
 import type { WeatherStationsStore } from "@sjvair/map-sdk/stores";
 import { untrack } from "svelte";
 import type { MonitorsManager } from "$lib/monitors/monitors.svelte.js";
-import { pruneSaved } from "$lib/settings/prune";
+import { LEGEND_COLLAPSED_KEY, pruneSaved } from "$lib/settings/prune";
 import { appliedSettings, type SavedSettings } from "$lib/settings/saved-settings.svelte.js";
 import {
 	applyOptionChange,
@@ -30,6 +30,10 @@ export interface MonitorMapToolbar {
 	readonly values: OptionValues;
 	/** For `OptionsToolbar`'s `onchange`. */
 	onchange(next: OptionValues, changed: string[]): void;
+	/** The legend card's saved (or this session's) state: folded or not. Always false without saving. */
+	readonly legendCollapsed: boolean;
+	/** For the legend's chevron: saves the person's choice. Undefined when saving is off. */
+	readonly saveLegendCollapsed: ((collapsed: boolean) => void) | undefined;
 }
 
 /**
@@ -39,7 +43,9 @@ export interface MonitorMapToolbar {
  * With `saved`, the current person's saved entry applies before the defaults fill in, each change
  * the person makes in the toolbar is saved, Reset clears the entry, saved values the toolbar no
  * longer offers are dropped once the metadata is in, and a change of person switches to that
- * person's entry. `start.urlPollutant`: the page's URL has a valid `?pollutant=`, which wins over
+ * person's entry. The legend card's state rides along in the same entry, under
+ * `LEGEND_COLLAPSED_KEY` in `mapOptions`: Reset and a change of person remove or replace it like a
+ * toolbar value. `start.urlPollutant`: the page's URL has a valid `?pollutant=`, which wins over
  * the saved one.
  */
 export function createMonitorMapToolbar(
@@ -193,6 +199,25 @@ export function createMonitorMapToolbar(
 	// already has, including one from before a remount or a saved one, stays.
 	$effect.pre(() => initMapOptions(preset.defaults));
 
+	function onchange(next: OptionValues, changed: string[]) {
+		// A person change not yet followed: read their entry before saving into it.
+		if (saved && saved.key !== appliedSettings.key) applySaved(saved, false);
+		applyOptionChange(next, changed, targets);
+		if (!saved) return;
+		// Only the person's own changes save: values are booleans and strings.
+		saved.save(Object.fromEntries(changed.map((key) => [key, next[key]])));
+		appliedSettings.keys = [
+			...appliedSettings.keys,
+			...changed.filter((key) => !appliedSettings.keys.includes(key))
+		];
+	}
+
+	// With saving off the legend keeps its own state, as before saving existed.
+	const saveLegendCollapsed = saved
+		? (collapsed: boolean) =>
+				onchange({ ...values, [LEGEND_COLLAPSED_KEY]: collapsed }, [LEGEND_COLLAPSED_KEY])
+		: undefined;
+
 	return {
 		get preset() {
 			return preset;
@@ -200,17 +225,10 @@ export function createMonitorMapToolbar(
 		get values() {
 			return values;
 		},
-		onchange(next, changed) {
-			// A person change not yet followed: read their entry before saving into it.
-			if (saved && saved.key !== appliedSettings.key) applySaved(saved, false);
-			applyOptionChange(next, changed, targets);
-			if (!saved) return;
-			// Only the person's own changes save: values are booleans and strings.
-			saved.save(Object.fromEntries(changed.map((key) => [key, next[key]])));
-			appliedSettings.keys = [
-				...appliedSettings.keys,
-				...changed.filter((key) => !appliedSettings.keys.includes(key))
-			];
-		}
+		onchange,
+		get legendCollapsed() {
+			return mapOptions[LEGEND_COLLAPSED_KEY] === true;
+		},
+		saveLegendCollapsed
 	};
 }

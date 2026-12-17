@@ -8,6 +8,7 @@
 	import type { MonitorsMeta } from "@sjvair/sdk";
 	import en from "@sjvair/map-sdk/messages/en.json";
 	import { untrack } from "svelte";
+	import Legend from "$lib/legend/Legend.svelte";
 	import { createMonitorMapToolbar } from "$lib/options/monitor-map-toolbar.svelte.js";
 	import type { ToolbarIcons } from "$lib/options/toolbar-groups";
 	import type { SavedSettings } from "$lib/settings/saved-settings.svelte.js";
@@ -33,6 +34,10 @@
 		urlPollutant?: boolean;
 		/** The manager's pollutant at mount. */
 		startPollutant?: "pm25" | "o3";
+		/** Render monitor-map's legend card, wired as the layout wires it. */
+		withLegend?: boolean;
+		/** Whether a monitor panel is open, for the legend. */
+		panelOpen?: boolean;
 	}
 
 	let {
@@ -45,7 +50,9 @@
 		metaLoaded = true,
 		initialized = false,
 		urlPollutant = false,
-		startPollutant = "pm25"
+		startPollutant = "pm25",
+		withLegend = false,
+		panelOpen = false
 	}: Props = $props();
 	const messages: Record<string, string> = en;
 
@@ -93,7 +100,15 @@
 	const groupOf: Record<string, string> = { airnow: "reference", purpleair: "lowcost" };
 
 	let current = $state("streets");
+	const legendSection = () => ({
+		pluginId: "monitors",
+		title: "PM2.5",
+		units: "µg/m³",
+		scale: { kind: "range", levels: [{ min: 0, color: "#00e400", label: "Good", opacity: null }] }
+	});
 	const map = {
+		plugins: [{ id: "monitors", legend: legendSection }],
+		format: { number: (n: number) => String(n) },
 		messages: (key: string) => (english ? (messages[key] ?? key) : key),
 		metadata: {
 			scale: () => answer("unavailable"),
@@ -174,6 +189,15 @@
 	basemapKey="basemap"
 	search={withSearch ? searchStandIn : undefined}
 />
+
+{#if withLegend}
+	<Legend
+		{map}
+		{panelOpen}
+		savedCollapsed={toolbar.legendCollapsed}
+		onsave={toolbar.saveLegendCollapsed}
+	/>
+{/if}
 
 {#snippet searchStandIn()}
 	<button type="button" class="size-10" aria-label="Open search" data-search-stand-in></button>

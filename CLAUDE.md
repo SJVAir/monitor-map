@@ -137,7 +137,11 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   read doesn't copy the signed-out settings back; only the signed-out key is removed. A remount in
   the same page keeps the session's settings and doesn't re-read storage. A user change with the map
   open applies that user's settings, pollutant included, even with `?pollutant=` in the URL, which
-  only decides what the page opens with (`startupSelection`, `mountSelection`).
+  only decides what the page opens with (`startupSelection`, `mountSelection`). The legend card's
+  state is in the same entry, as `legend:collapsed` (`LEGEND_COLLAPSED_KEY` in `prune.ts`, kept by
+  `pruneSaved` though it's no toolbar row) and in `mapOptions`: a click on its chevron saves it
+  through the toolbar's `saveLegendCollapsed`; the phone's automatic fold when a panel opens doesn't.
+  Reset deletes it, so the legend reopens.
 - **Icons** are snippets in `MonitorMapLayout`; `row-icons.ts` has only the EV level markers.
 - **Wide or narrow** is map-sdk's choice, measured on `MapShell`'s outer box (`layoutRoot`), so opening
   the panel doesn't collapse the toolbar. `isWideLayout()` (`src/lib/map/layout.ts`) is for event

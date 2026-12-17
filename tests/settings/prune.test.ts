@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OptionsPreset } from "@sjvair/map-sdk";
-import { pruneSaved } from "../../src/lib/settings/prune";
+import { LEGEND_COLLAPSED_KEY, pruneSaved } from "../../src/lib/settings/prune";
 
 const same = (id: string) => id;
 
@@ -109,5 +109,18 @@ describe("pruneSaved", () => {
 		const saved = { gone: true, wind: true };
 		pruneSaved(saved, preset({ wind: false }, [wind]), same);
 		expect(saved).toEqual({ gone: true, wind: true });
+	});
+	it("keeps the legend's saved state, which is no toolbar row", () => {
+		const p = preset({ wind: false }, [wind]);
+		expect(LEGEND_COLLAPSED_KEY).toBe("legend:collapsed");
+		expect(pruneSaved({ "legend:collapsed": true }, p, same)).toEqual({ "legend:collapsed": true });
+		expect(pruneSaved({ "legend:collapsed": false }, p, same)).toEqual({
+			"legend:collapsed": false
+		});
+	});
+
+	it("drops a legend state that is not a boolean", () => {
+		const p = preset({ wind: false }, [wind]);
+		expect(pruneSaved({ "legend:collapsed": "yes" }, p, same)).toEqual({});
 	});
 });

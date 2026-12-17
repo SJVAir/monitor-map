@@ -106,6 +106,12 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **To check blocked storage in a real page, replace `localStorage` before the app's scripts run.**
   Over the DevTools protocol, `Page.addScriptToEvaluateOnNewDocument` with a getter that throws,
   then navigate. Setting it from the console after load tests nothing: the store is already made.
+- **A remount reads storage once, for the prune,** but doesn't apply the entry. A spec for "the
+  remount keeps the session's state" asserts on what shows with storage that disagrees, not on
+  `getItem` never being called.
+- **The legend follows a change of its `savedCollapsed` prop, compared with the prop's last value,**
+  not with its own state: a `rerender` in a spec (or saving off, where the prop never changes)
+  must not undo a click.
 - **A monitor type the pollutant doesn't report has no row.** Under Ozone, PurpleAir isn't offered,
   so a browser check that hides a type must pick the pollutant first.
 

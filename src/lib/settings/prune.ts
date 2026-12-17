@@ -2,6 +2,12 @@ import type { OptionRow, OptionsPreset } from "@sjvair/map-sdk";
 import { parsePollutantParam } from "../options/pollutant-param";
 import type { SavedValues } from "./entry";
 
+/**
+ * The legend card's saved state: `true` when the person folded it. Not a toolbar row, so it has no
+ * default; the legend is open without it.
+ */
+export const LEGEND_COLLAPSED_KEY = "legend:collapsed";
+
 function collectRows(rows: OptionRow[], found: Map<string, OptionRow>) {
 	for (const row of rows) {
 		if (row.kind === "checkbox" || row.kind === "radio" || row.kind === "select") {
@@ -21,7 +27,8 @@ function offers(row: OptionRow & { kind: "radio" | "select" }, value: string): b
  * Drops the saved values the toolbar no longer offers; returns a new object. The pollutant is
  * checked for shape only (`pm25`, `o3` or `none`), never against the pollutant row: a metadata
  * answer that leaves it out once would drop it for good, and the monitors store already falls back
- * to the server's default for a pollutant it doesn't list.
+ * to the server's default for a pollutant it doesn't list. The legend's state
+ * (`LEGEND_COLLAPSED_KEY`) stays if it's a boolean.
  */
 export function pruneSaved(
 	saved: SavedValues,
@@ -36,6 +43,10 @@ export function pruneSaved(
 	for (const [key, value] of Object.entries(saved)) {
 		if (key === "pollutant") {
 			if (parsePollutantParam(value)) kept[key] = value;
+			continue;
+		}
+		if (key === LEGEND_COLLAPSED_KEY) {
+			if (typeof value === "boolean") kept[key] = value;
 			continue;
 		}
 		if (!(key in preset.defaults)) continue;

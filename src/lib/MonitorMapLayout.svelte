@@ -339,7 +339,12 @@
 		</OptionsToolbar>
 	{/snippet}
 	{#snippet overlays()}
-		<LegendOverlay {map} {panelOpen} />
+		<LegendOverlay
+			{map}
+			{panelOpen}
+			savedCollapsed={toolbarOptions.legendCollapsed}
+			onsave={toolbarOptions.saveLegendCollapsed}
+		/>
 	{/snippet}
 	{@render children()}
 </MapShell>
