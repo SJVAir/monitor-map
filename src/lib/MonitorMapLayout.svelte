@@ -2,27 +2,26 @@
 	import type { Snippet } from "svelte";
 	import { onDestroy, onMount, untrack } from "svelte";
 	import { searchParams } from "sv-router";
-	import {
-		BanIcon,
-		CloudRainIcon,
-		CloudSunIcon,
-		ContrastIcon,
-		CrosshairIcon,
-		DropletIcon,
-		DropletsIcon,
-		EvChargerIcon,
-		FlameIcon,
-		LayersIcon,
-		MapIcon,
-		Navigation2Icon,
-		NetworkIcon,
-		RadioTowerIcon,
-		RotateCcwIcon,
-		SettingsIcon,
-		SquareStackIcon,
-		ThermometerIcon,
-		WindIcon
-	} from "@lucide/svelte";
+	import BanIcon from "@lucide/svelte/icons/ban";
+	import CloudRainIcon from "@lucide/svelte/icons/cloud-rain";
+	import CloudSunIcon from "@lucide/svelte/icons/cloud-sun";
+	import ContrastIcon from "@lucide/svelte/icons/contrast";
+	import CrosshairIcon from "@lucide/svelte/icons/crosshair";
+	import DropletIcon from "@lucide/svelte/icons/droplet";
+	import DropletsIcon from "@lucide/svelte/icons/droplets";
+	import EvChargerIcon from "@lucide/svelte/icons/ev-charger";
+	import FlameIcon from "@lucide/svelte/icons/flame";
+	import LayersIcon from "@lucide/svelte/icons/layers";
+	import MapIcon from "@lucide/svelte/icons/map";
+	import Navigation2Icon from "@lucide/svelte/icons/navigation-2";
+	import NetworkIcon from "@lucide/svelte/icons/network";
+	import PaintGunIcon from "@lucide/svelte/icons/paint-gun";
+	import RadioTowerIcon from "@lucide/svelte/icons/radio-tower";
+	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
+	import SettingsIcon from "@lucide/svelte/icons/settings";
+	import SquareStackIcon from "@lucide/svelte/icons/square-stack";
+	import ThermometerIcon from "@lucide/svelte/icons/thermometer";
+	import WindIcon from "@lucide/svelte/icons/wind";
 	import {
 		collocationSitesPlugin,
 		hmsFirePlugin,
@@ -31,8 +30,9 @@
 	} from "@sjvair/map-sdk";
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
+	import { mapSprayNoticesPlugin } from "$lib/spray-notices/spray-notices-plugin.js";
 	import { mapWeatherStationsPlugin } from "$lib/weather-stations/weather-stations-plugin.js";
-	import { initWhenWanted, pollWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
+	import { initWhenWanted, pollWhenWanted } from "$lib/map/init-when-wanted.svelte.js";
 	import { mapMonitorsPlugin } from "$lib/monitors/monitors-plugin.js";
 	import { createEvStore } from "$lib/ev-stations/ev-store.svelte.js";
 	import { stationPopups } from "$lib/ev-stations/station-popup.svelte.js";
@@ -49,7 +49,8 @@
 		hmsFireStore,
 		hmsSmokeStore,
 		monitorsStore,
-		weatherStationsStore
+		weatherStationsStore,
+		sprayNoticesStore
 	} from "$lib/stores.svelte.js";
 	import {
 		bindBasemap,
@@ -103,6 +104,7 @@
 		reset: resetIcon,
 		evLevel2: { svg: ROW_ICONS.evLevel2 },
 		evLevel3: { svg: ROW_ICONS.evLevel3 },
+		sprayNotices: sprayNoticesIcon,
 		weatherStations: weatherStationsIcon,
 		weatherTemperature: weatherTemperatureIcon,
 		weatherHumidity: weatherHumidityIcon,
@@ -136,9 +138,16 @@
 	const startPollutant = mountSelection(route.search.pollutant, saved, appliedKey);
 
 	// Stations load the first time the row is turned on.
-	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
+	initWhenWanted(
+		weatherStationsStore,
+		() => mapOptions.weatherStations === true,
+		"Weather stations"
+	);
 	// ...and they poll only while it is on (this also resumes a remount's paused store).
 	pollWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
+	// Spray notices the same way.
+	initWhenWanted(sprayNoticesStore, () => mapOptions.sprayNotices === true, "Pesticide sprays");
+	pollWhenWanted(sprayNoticesStore, () => mapOptions.sprayNotices === true);
 
 	// "?pollutant=none" (or a saved "none" without a URL pollutant) must turn monitors off before
 	// the effects below first run, so the state->URL effect never sees monitors on and overwrites
@@ -192,6 +201,8 @@
 					selection: selectedId ? { kind: "monitors", ids: [selectedId] } : null
 				}
 			}),
+			"spray-notices": () =>
+				mapSprayNoticesPlugin(sprayNoticesStore, mapOptions.clustered === true),
 			"ev-l2": () =>
 				evPlugin("lvl2", evStore.dataSource("lvl2"), { clustered: mapOptions.clustered === true }),
 			"ev-l3": () =>
@@ -201,7 +212,7 @@
 	);
 
 	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they
-	// sit in their own call without `deps`: a Marker Clusters change rebuilds only the monitors
+	// sit in their own call without `deps`: a Marker Clusters change rebuilds only the plugins
 	// above. DRAW_ORDER still holds across the two calls because `syncPlugins` reads `map.plugins`
 	// (every plugin on the map, whichever call added it) to find the plugin to add before.
 	syncPlugins(
@@ -293,6 +304,7 @@
 	onDestroy(() => {
 		monitorsManager.pauseAutoUpdate();
 		weatherStationsStore.pauseAutoUpdate();
+		sprayNoticesStore.pauseAutoUpdate();
 		map.destroy();
 	});
 </script>
@@ -327,7 +339,12 @@
 		</OptionsToolbar>
 	{/snippet}
 	{#snippet overlays()}
-		<LegendOverlay {map} {panelOpen} />
+		<LegendOverlay
+			{map}
+			{panelOpen}
+			savedCollapsed={toolbarOptions.legendCollapsed}
+			onsave={toolbarOptions.saveLegendCollapsed}
+		/>
 	{/snippet}
 	{@render children()}
 </MapShell>
@@ -340,6 +357,7 @@
 {#snippet layersIcon()}<LayersIcon size={20} color="#708090" />{/snippet}
 {#snippet fireAndSmokeIcon()}<FlameIcon size={18} color="#ff4500" />{/snippet}
 {#snippet evStationsIcon()}<EvChargerIcon size={18} color="#708090" />{/snippet}
+{#snippet sprayNoticesIcon()}<PaintGunIcon size={18} color="#708090" />{/snippet}
 {#snippet weatherStationsIcon()}<CloudSunIcon size={18} color="#708090" />{/snippet}
 {#snippet weatherTemperatureIcon()}<ThermometerIcon size={18} color="#ff4500" />{/snippet}
 {#snippet weatherHumidityIcon()}<DropletsIcon size={18} color="#1e90ff" />{/snippet}

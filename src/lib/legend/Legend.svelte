@@ -1,13 +1,25 @@
 <script lang="ts">
-	import { ChevronDownIcon, InfoIcon } from "@lucide/svelte";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import InfoIcon from "@lucide/svelte/icons/info";
 	import { untrack } from "svelte";
 	import { Legend, legendSection, type MapContext } from "@sjvair/map-sdk";
 	import { isWideLayout } from "$lib/map/layout";
 
-	let { map, panelOpen = false }: { map: MapContext; panelOpen?: boolean } = $props();
+	interface Props {
+		map: MapContext;
+		panelOpen?: boolean;
+		/** The person's saved choice (folded or not); a change (Reset, another person) applies. */
+		savedCollapsed?: boolean;
+		/** Called with each click on the chevron, never for the narrow screen's automatic fold. */
+		onsave?: (collapsed: boolean) => void;
+	}
+
+	let { map, panelOpen = false, savedCollapsed = false, onsave }: Props = $props();
 
 	// Independent of which sections are active, so toggling a layer doesn't reset it.
-	let collapsed = $state(false);
+	// The saved choice is where it starts.
+	let lastSaved = untrack(() => savedCollapsed);
+	let collapsed = $state(lastSaved);
 	// True while the legend is collapsed because a panel opened, until the user touches it.
 	let autoCollapsed = false;
 	let wasPanelOpen = false;
@@ -28,9 +40,23 @@
 		});
 	});
 
+	// A saved choice that changes while showing (Reset, another person's entry) wins over
+	// whatever the legend shows. Only a change of the prop counts: the automatic fold at mount, and
+	// a click with saving off (the prop never changes), stay.
+	$effect(() => {
+		const next = savedCollapsed;
+		untrack(() => {
+			if (next === lastSaved) return;
+			lastSaved = next;
+			collapsed = next;
+			autoCollapsed = false;
+		});
+	});
+
 	function toggle() {
 		collapsed = !collapsed;
 		autoCollapsed = false;
+		onsave?.(collapsed);
 	}
 
 	// What map-sdk's Legend would list: a scale with levels, or a status line for a plugin that is

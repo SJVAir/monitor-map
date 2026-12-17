@@ -37,12 +37,16 @@ function valuesAt(items: Map<string, string>, key: string): unknown {
 	return raw === undefined ? undefined : JSON.parse(raw).values;
 }
 
-beforeEach(async () => {
-	// Fresh module state per test: what's in mapOptions and which key's entry it holds.
+/** The module state a fresh page starts with: what's in mapOptions and which key's entry it holds. */
+function resetModuleState() {
 	for (const key of Object.keys(mapOptions)) delete mapOptions[key];
 	monitorsDisplay.monitorsOn = true;
 	appliedSettings.key = null;
 	appliedSettings.keys = [];
+}
+
+beforeEach(async () => {
+	resetModuleState();
 	setUser(undefined);
 	await page.viewport(1280, 800);
 	await parkPointer();
@@ -61,6 +65,7 @@ async function setup(
 		startPollutant?: "pm25" | "o3";
 		initialized?: boolean;
 		withSaved?: boolean;
+		withLegend?: boolean;
 	} = {}
 ) {
 	const { storage, items } = memoryStorage(initial);
@@ -76,7 +81,8 @@ async function setup(
 		metaLoaded: props.metaLoaded,
 		urlPollutant: props.urlPollutant,
 		startPollutant: props.startPollutant,
-		initialized: props.initialized
+		initialized: props.initialized,
+		withLegend: props.withLegend
 	});
 	const triggers = () =>
 		Array.from(screen.container.querySelectorAll<HTMLButtonElement>(".mapsdk-options-trigger"));
@@ -85,7 +91,18 @@ async function setup(
 		if (!found) throw new Error(`no trigger "${label}"`);
 		return found;
 	};
-	return { screen, storage, items, onchanged, onreading, onsetpollutant, triggers, trigger };
+	const legend = () => screen.getByRole("button", { name: "Legend" });
+	return {
+		screen,
+		storage,
+		items,
+		onchanged,
+		onreading,
+		onsetpollutant,
+		triggers,
+		trigger,
+		legend
+	};
 }
 
 describe("saved settings in the toolbar", () => {
@@ -104,6 +121,17 @@ describe("saved settings in the toolbar", () => {
 		await expect.poll(() => trigger("mapsdk_options_overlays")).toBeTruthy();
 		trigger("mapsdk_options_overlays").click();
 		await expect.element(screen.getByRole("checkbox", { name: "Wind" })).toBeChecked();
+	});
+
+	it("opens a saved 5.2 entry without the spray key with the row off", async () => {
+		const { screen, trigger } = await setup({ [ANON_KEY]: { wind: true } });
+		expect(mapOptions.sprayNotices).toBe(false);
+		expect(mapOptions.wind).toBe(true);
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		await expect
+			.element(screen.getByRole("checkbox", { name: "mapsdk_spray_notices_row" }))
+			.not.toBeChecked();
 	});
 
 	it("keeps a saved type key when the metadata arrives after mount", async () => {
@@ -277,7 +305,134 @@ describe("saved settings in the toolbar", () => {
 	});
 });
 
+describe("the legend's saved state", () => {
+	it("saves a click on the chevron, and opens folded after a reload", async () => {
+		const first = await setup({}, { withLegend: true });
+		await expect.element(first.legend()).toHaveAttribute("aria-expanded", "true");
+		await first.legend().click();
+		expect(valuesAt(first.items, ANON_KEY)).toEqual({ "legend:collapsed": true });
+		const entry = valuesAt(first.items, ANON_KEY) as SavedValues;
+		first.screen.unmount();
+
+		// A reload.
+		resetModuleState();
+		const second = await setup({ [ANON_KEY]: entry }, { withLegend: true });
+		await expect.element(second.legend()).toHaveAttribute("aria-expanded", "false");
+		// The prune after the metadata keeps it.
+		await expect.poll(() => second.storage.getItem.mock.calls.length).toBeGreaterThan(1);
+		expect(valuesAt(second.items, ANON_KEY)).toEqual({ "legend:collapsed": true });
+		await expect.element(second.legend()).toHaveAttribute("aria-expanded", "false");
+
+		await second.legend().click();
+		expect(valuesAt(second.items, ANON_KEY)).toEqual({ "legend:collapsed": false });
+	});
+
+	it("opens with nothing saved", async () => {
+		const { legend } = await setup({ [ANON_KEY]: { wind: true } }, { withLegend: true });
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "true");
+	});
+
+	it("saves nothing for the narrow screen's automatic fold", async () => {
+		await page.viewport(375, 667);
+		const { screen, storage, legend } = await setup({}, { withLegend: true });
+		await screen.rerender({ panelOpen: true });
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+		await screen.rerender({ panelOpen: false });
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "true");
+		expect(storage.setItem).not.toHaveBeenCalled();
+	});
+
+	it("keeps the session's state on a remount, not the stored one", async () => {
+		const first = await setup({}, { withLegend: true });
+		await first.legend().click();
+		first.screen.unmount();
+		// Storage that disagrees (another tab, say): the remount doesn't apply it.
+		const { storage, legend } = await setup(
+			{ [ANON_KEY]: { "legend:collapsed": false } },
+			{ withLegend: true }
+		);
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+		await expect.poll(() => storage.getItem.mock.calls.length).toBeGreaterThan(0);
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("reopens the legend and clears its saved state on Reset", async () => {
+		const { screen, items, legend, trigger } = await setup(
+			{ [ANON_KEY]: { "legend:collapsed": true } },
+			{ withLegend: true }
+		);
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		await screen.getByRole("button", { name: "mapsdk_options_reset" }).click();
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "true");
+		expect(items.has(ANON_KEY)).toBe(false);
+		expect("legend:collapsed" in mapOptions).toBe(false);
+	});
+
+	it("reopens on Reset a legend folded in this session", async () => {
+		const { screen, items, legend, trigger } = await setup({}, { withLegend: true });
+		await legend().click();
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		await screen.getByRole("button", { name: "mapsdk_options_reset" }).click();
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "true");
+		expect(items.has(ANON_KEY)).toBe(false);
+	});
+
+	it("applies the new person's legend state on a switch", async () => {
+		const { storage, legend } = await setup(
+			{
+				[ANON_KEY]: { "legend:collapsed": true },
+				[settingsKey(USER_8)]: { wind: true },
+				[settingsKey(USER_7)]: { "legend:collapsed": true }
+			},
+			{ withLegend: true }
+		);
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+		await expect.poll(() => storage.getItem.mock.calls.length).toBeGreaterThan(0);
+
+		setUser(USER_8);
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "true");
+		setUser(USER_7);
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("never throws with blocked storage", async () => {
+		const blocked = {
+			getItem: () => {
+				throw new Error("blocked");
+			},
+			setItem: () => {
+				throw new Error("blocked");
+			},
+			removeItem: () => {
+				throw new Error("blocked");
+			}
+		};
+		const screen = await render(ToolbarHarness, {
+			saved: createSavedSettings(blocked, currentUser),
+			withLegend: true
+		});
+		const legend = screen.getByRole("button", { name: "Legend" });
+		await expect.element(legend).toHaveAttribute("aria-expanded", "true");
+		await legend.click();
+		await expect.element(legend).toHaveAttribute("aria-expanded", "false");
+	});
+});
+
 describe("without saved settings", () => {
+	it("folds the legend and writes nothing", async () => {
+		const getItem = vi.spyOn(Storage.prototype, "getItem");
+		const setItem = vi.spyOn(Storage.prototype, "setItem");
+		const { legend } = await setup({}, { withSaved: false, withLegend: true });
+		await legend().click();
+		await expect.element(legend()).toHaveAttribute("aria-expanded", "false");
+		expect("legend:collapsed" in mapOptions).toBe(false);
+		expect(getItem).not.toHaveBeenCalled();
+		expect(setItem).not.toHaveBeenCalled();
+	});
+
 	it("touches no storage and keeps map-sdk's Reset", async () => {
 		const getItem = vi.spyOn(Storage.prototype, "getItem");
 		const setItem = vi.spyOn(Storage.prototype, "setItem");

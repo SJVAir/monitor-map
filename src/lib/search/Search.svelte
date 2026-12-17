@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { MapPinIcon, SearchIcon } from "@lucide/svelte";
+	import MapPinIcon from "@lucide/svelte/icons/map-pin";
+	import SearchIcon from "@lucide/svelte/icons/search";
 	import type { MapContext } from "@sjvair/map-sdk";
 	import { useMonitorMapRouter } from "../router-context";
 	import { debounce } from "$lib/utils";

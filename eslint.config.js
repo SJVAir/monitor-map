@@ -26,6 +26,27 @@ export default defineConfig(
 		}
 	},
 	{
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					paths: [
+						{
+							name: "@lucide/svelte",
+							message:
+								"Import icons by subpath (`@lucide/svelte/icons/<name>`): the barrel compiles every icon."
+						},
+						{
+							name: "@lucide/svelte/icons",
+							message:
+								"Import icons by subpath (`@lucide/svelte/icons/<name>`): this path maps to the barrel."
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		files: ["**/*.svelte", "**/*.svelte.ts", "**/*.svelte.js"],
 		languageOptions: {
 			parserOptions: {

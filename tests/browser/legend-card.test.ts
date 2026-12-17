@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import type { MapContext } from "@sjvair/map-sdk";
@@ -6,6 +6,11 @@ import "../../src/app.css";
 import Legend from "$lib/legend/Legend.svelte";
 
 const format = { number: (n: number) => String(n) };
+
+// The wide default; a test that needs a narrow screen sets its own.
+beforeEach(async () => {
+	await page.viewport(1280, 800);
+});
 
 function fakeMap(withSection: boolean): MapContext {
 	const legend = () => ({
@@ -30,6 +35,43 @@ it("shows an expanded card that collapses from its header", async () => {
 	await expect.element(header).toHaveAttribute("aria-expanded", "true");
 	await header.click();
 	await expect.element(header).toHaveAttribute("aria-expanded", "false");
+});
+
+describe("its saved state", () => {
+	const header = (screen: Awaited<ReturnType<typeof render>>) =>
+		screen.getByRole("button", { name: "Legend" });
+
+	it("starts folded when the saved state says so", async () => {
+		const screen = await render(Legend, { map: fakeMap(true), savedCollapsed: true });
+		await expect.element(header(screen)).toHaveAttribute("aria-expanded", "false");
+	});
+
+	it("reports each click on the chevron", async () => {
+		const onsave = vi.fn();
+		const screen = await render(Legend, { map: fakeMap(true), onsave });
+		await header(screen).click();
+		await header(screen).click();
+		expect(onsave.mock.calls).toEqual([[true], [false]]);
+	});
+
+	it("doesn't report the narrow screen's automatic fold and unfold", async () => {
+		await page.viewport(375, 667);
+		const onsave = vi.fn();
+		const screen = await render(Legend, { map: fakeMap(true), panelOpen: false, onsave });
+		await screen.rerender({ panelOpen: true });
+		await expect.element(header(screen)).toHaveAttribute("aria-expanded", "false");
+		await screen.rerender({ panelOpen: false });
+		await expect.element(header(screen)).toHaveAttribute("aria-expanded", "true");
+		expect(onsave).not.toHaveBeenCalled();
+	});
+
+	it("follows a change of the saved state (Reset, another person)", async () => {
+		const screen = await render(Legend, { map: fakeMap(true), savedCollapsed: true });
+		await screen.rerender({ savedCollapsed: false });
+		await expect.element(header(screen)).toHaveAttribute("aria-expanded", "true");
+		await screen.rerender({ savedCollapsed: true });
+		await expect.element(header(screen)).toHaveAttribute("aria-expanded", "false");
+	});
 });
 
 it("renders nothing when map-sdk's legend has no sections", async () => {

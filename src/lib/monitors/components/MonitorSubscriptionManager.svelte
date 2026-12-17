@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { untrack } from "svelte";
-	import { BellCheckIcon, BellOffIcon, ChevronDownIcon } from "@lucide/svelte";
+	import BellCheckIcon from "@lucide/svelte/icons/bell-check";
+	import BellOffIcon from "@lucide/svelte/icons/bell-off";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import { subscribe, unsubscribe } from "@sjvair/sdk/account";
 	import LoadError from "$lib/LoadError.svelte";
 	import { monitorsManager } from "$lib/monitors/monitors.svelte.js";

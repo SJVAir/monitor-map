@@ -60,6 +60,9 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **An error thrown in an action while mounting delays other effects.** Svelte stops that flush, so
   effects still waiting run only at the next one. That left the monitor chart loading for up to a
   minute on phones. Reproduce it by opening the panel inside the app, not by loading its URL.
+- **Import Lucide icons by subpath, never the barrel.** A `@lucide/svelte` import compiles every icon
+  in the test runner, and after Lucide 1.93 a cold run timed out the first test (2026-12-16).
+  ESLint's `no-restricted-imports` flags the barrel.
 
 ## Testing against an unreleased map-sdk and SDK
 
@@ -69,6 +72,8 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   and `rm -rf node_modules/.vite`. The path to `vendor/` needs the leading `./`, or npm reads it as a
   registry name. `npm ci` and any other `npm install` drop both, so reinstall them afterward.
   `npm ls` marks the SDK "invalid" against the pin. That is expected.
+- **Pack map-sdk from a worktree with `MAP_SDK_DIR`.** The default packs map-sdk's main checkout,
+  which lacks unreleased work: `MAP_SDK_DIR=<path to the worktree> npm run map-sdk:pack`.
 - **Repack map-sdk when its source changes,** or the specs test the old copy.
 - **`package.json` and the lockfile stay on the published pins until the releases exist.** CI
   installs from the registry, so a pull request on unreleased versions can't pass until they are
@@ -101,6 +106,12 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **To check blocked storage in a real page, replace `localStorage` before the app's scripts run.**
   Over the DevTools protocol, `Page.addScriptToEvaluateOnNewDocument` with a getter that throws,
   then navigate. Setting it from the console after load tests nothing: the store is already made.
+- **A remount reads storage once, for the prune,** but doesn't apply the entry. A spec for "the
+  remount keeps the session's state" asserts on what shows with storage that disagrees, not on
+  `getItem` never being called.
+- **The legend follows a change of its `savedCollapsed` prop, compared with the prop's last value,**
+  not with its own state: a `rerender` in a spec (or saving off, where the prop never changes)
+  must not undo a click.
 - **A monitor type the pollutant doesn't report has no row.** Under Ozone, PurpleAir isn't offered,
   so a browser check that hides a type must pick the pollutant first.
 

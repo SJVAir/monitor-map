@@ -3,6 +3,7 @@ import {
 	hmsOptions,
 	monitorsOptions,
 	settingsGroup,
+	sprayNoticesOptions,
 	weatherStationsOptions,
 	type MapContext
 } from "@sjvair/map-sdk";
@@ -52,6 +53,7 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		settings: settingsGroup(map),
 		hms: hmsOptions(map),
 		weather: weatherStationsOptions(map),
+		sprayNotices: sprayNoticesOptions(map),
 		meta,
 		selection: "pm25",
 		layersLabel: "Layers",
@@ -66,6 +68,7 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		clustered: true,
 		fireAndSmoke: true,
 		weatherStations: false,
+		sprayNotices: false,
 		"weatherStations:reading": "temperature",
 		evStations: false,
 		"ev:lvl2": true,

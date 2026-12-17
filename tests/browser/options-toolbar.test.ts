@@ -79,7 +79,7 @@ describe("monitor-map's options toolbar", () => {
 		await expect.element(screen.getByRole("checkbox", { name: "Level 3" })).not.toBeInTheDocument();
 	});
 
-	it("puts Weather Stations after EV Chargers, its readings only while it's on", async () => {
+	it("puts Weather Stations before EV Chargers, its readings only while it's on", async () => {
 		const { screen, trigger } = await setup();
 		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
 		trigger("mapsdk_options_layers").click();
@@ -91,8 +91,8 @@ describe("monitor-map's options toolbar", () => {
 				.elements()
 				.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim());
 		const order = names();
-		expect(order.indexOf("mapsdk_options_weather_stations")).toBe(order.length - 1);
-		expect(order.indexOf("EV Chargers")).toBe(order.length - 2);
+		expect(order.indexOf("EV Chargers")).toBe(order.length - 1);
+		expect(order.indexOf("mapsdk_options_weather_stations")).toBe(order.length - 2);
 		await expect
 			.element(screen.getByRole("radio", { name: "mapsdk_weather_reading_temperature" }))
 			.not.toBeInTheDocument();
@@ -115,6 +115,24 @@ describe("monitor-map's options toolbar", () => {
 			.toBeChecked();
 	});
 
+	it("puts Pesticide Sprays between Fire & Smoke and Weather Stations, off until toggled", async () => {
+		const { screen, trigger } = await setup();
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		const row = screen.getByRole("checkbox", { name: "mapsdk_spray_notices_row" });
+		await expect.element(row).toBeVisible();
+		await expect.element(row).not.toBeChecked();
+		const order = screen
+			.getByRole("checkbox")
+			.elements()
+			.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim());
+		const at = (n: string) => order.indexOf(n);
+		expect(at("mapsdk_spray_notices_row")).toBe(at("mapsdk_options_fire_smoke") + 1);
+		expect(at("mapsdk_options_weather_stations")).toBe(at("mapsdk_spray_notices_row") + 1);
+		await row.click();
+		expect(mapOptions.sprayNotices).toBe(true);
+	});
+
 	it("passes a picked reading to the weather store", async () => {
 		const { screen, onreading, trigger } = await setup();
 		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
@@ -133,8 +151,10 @@ describe("monitor-map's options toolbar", () => {
 		trigger("mapsdk_options_monitors").click();
 		await screen.getByRole("checkbox", { name: "PurpleAir" }).click();
 		trigger("mapsdk_options_layers").click();
+		await screen.getByRole("checkbox", { name: "mapsdk_spray_notices_row" }).click();
 		await screen.getByRole("checkbox", { name: "mapsdk_options_weather_stations" }).click();
 		await screen.getByRole("radio", { name: "mapsdk_weather_reading_humidity" }).click();
+		expect(mapOptions.sprayNotices).toBe(true);
 		expect(mapOptions.weatherStations).toBe(true);
 		expect(mapOptions["weatherStations:reading"]).toBe("humidity");
 		expect(mapOptions.wind).toBe(true);
@@ -155,6 +175,7 @@ describe("monitor-map's options toolbar", () => {
 			"ev:lvl3": true,
 			wind: false,
 			weatherStations: false,
+			sprayNotices: false,
 			"weatherStations:reading": "temperature"
 		});
 		expect(onreading).toHaveBeenLastCalledWith("temperature");
