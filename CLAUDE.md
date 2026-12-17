@@ -99,17 +99,19 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   links outside the map's routes into full page loads.
 - **Features are map-sdk plugins,** not hand-managed layers.
 - **Stores:** `src/lib/stores.svelte.ts` creates the app-wide data stores once (monitors, HMS smoke and
-  fire, collocation sites, weather stations). It imports only `@sjvair/map-sdk/stores`, so `/core`
+  fire, collocation sites, weather stations, spray notices). It imports only `@sjvair/map-sdk/stores`, so `/core`
   can reach it without the map engine. `monitorsManager` (`src/lib/monitors/monitors.svelte.ts`) is
   a thin wrapper over the monitors store. The weather stations store loads on the first turn-on of
   the layer and polls only while the row is on (`pollWhenWanted`); the layout also pauses it on
-  destroy.
+  destroy. The spray notices store does the same. `initWhenWanted` and `pollWhenWanted` live in
+  `src/lib/map/init-when-wanted.svelte.ts`.
 - **Draw order:** `src/lib/options/plugin-order.ts` holds `DRAW_ORDER` (bottom to top: `wind`,
-  `hms-smoke`, `hms-fire`, `collocation-sites`, `monitors`, `weather-stations`, `ev-l2`, `ev-l3`) and
+  `hms-smoke`, `hms-fire`, `spray-notices`, `collocation-sites`, `monitors`, `weather-stations`,
+  `ev-l2`, `ev-l3`) and
   `wantedPlugins`, which says what the options want.
 - **`syncPlugins`** (`src/lib/map/sync-plugins.svelte.ts`) adds and removes plugins in that order.
-  `MonitorMapLayout` calls it twice: monitors and EV, rebuilt when `clustered` changes, and the rest
-  (including weather stations), which aren't.
+  `MonitorMapLayout` calls it twice: monitors, EV and spray notices, rebuilt when `clustered`
+  changes, and the rest (including weather stations), which aren't.
 
 ### Options and toolbar
 
@@ -119,8 +121,9 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   it: None sets `monitorsDisplay.monitorsOn` to false. `MonitorMapLayout` keeps `?pollutant=` in step
   in both directions (`src/lib/options/pollutant-param.ts`).
 - **Groups:** `buildToolbar` (`src/lib/options/toolbar-groups.ts`) combines map-sdk's presets with
-  monitor-map's own rows, EV Chargers and Wind, whose defaults sit beside them. Layers also holds
-  map-sdk's Weather Stations row. A station has a tooltip, no card or panel (`DEFERRED.md`).
+  monitor-map's own rows, EV Chargers and Wind, whose defaults sit beside them. Layers holds
+  map-sdk's Fire & Smoke, Pesticide Sprays and Weather Stations rows, then EV Chargers, in that
+  order. A station has a tooltip, no card or panel (`DEFERRED.md`).
 - **Wiring:** `createMonitorMapToolbar` (`src/lib/options/monitor-map-toolbar.svelte.ts`) is shared by
   `MonitorMapLayout` and the spec harness. Its `onchange` calls `applyOptionChange`, which sends each
   change to `mapOptions`, the monitors manager, the weather stations store (its reading) or the

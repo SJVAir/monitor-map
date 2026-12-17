@@ -69,6 +69,8 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   and `rm -rf node_modules/.vite`. The path to `vendor/` needs the leading `./`, or npm reads it as a
   registry name. `npm ci` and any other `npm install` drop both, so reinstall them afterward.
   `npm ls` marks the SDK "invalid" against the pin. That is expected.
+- **Pack map-sdk from a worktree with `MAP_SDK_DIR`.** The default packs map-sdk's main checkout,
+  which lacks unreleased work: `MAP_SDK_DIR=<path to the worktree> npm run map-sdk:pack`.
 - **Repack map-sdk when its source changes,** or the specs test the old copy.
 - **`package.json` and the lockfile stay on the published pins until the releases exist.** CI
   installs from the registry, so a pull request on unreleased versions can't pass until they are
@@ -132,4 +134,6 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **To keep an old page, copy its image folder and rewrite the paths in the HTML.** Otherwise the
   copy shows the newest screenshots.
 - **`npm run lint` stops at Prettier on untracked compare output.** Run `npx eslint .` separately.
-- Import Lucide icons by subpath, never the `@lucide/svelte` barrel (2026-12-16): a barrel import compiles every icon in the test runner, and after Lucide 1.93 a cold run timed out the first test.
+- Import Lucide icons by subpath, never the `@lucide/svelte` barrel (2026-12-16): a barrel import
+  compiles every icon in the test runner, and after Lucide 1.93 a cold run timed out the first test.
+  ESLint's `no-restricted-imports` now flags the barrel.
