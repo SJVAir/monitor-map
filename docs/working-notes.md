@@ -22,6 +22,12 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **`render()`'s queries cover only the render container.** For an element that an action moves
   elsewhere, use page-level queries.
 - **Render the real `MapView` with `active={false}`** to test layout without WebGL or a key.
+- **Run a new browser spec on its own before its module exists.** One spec file whose import
+  doesn't resolve fails fast alone, but run with a second file it hung the browser run for over five
+  minutes (2026-12-17).
+- **map-sdk's root entry loads only in the browser project** (the map engine's CSS). A unit spec
+  for a module that imports from it (`carry-saved.test.ts`, `toolbar-defaults.test.ts`) lives in
+  `tests/browser/`.
 
 ## WebKit
 

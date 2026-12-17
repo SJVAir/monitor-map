@@ -11,6 +11,7 @@ import {
 import type { WeatherStationsStore } from "@sjvair/map-sdk/stores";
 import { untrack } from "svelte";
 import type { MonitorsManager } from "$lib/monitors/monitors.svelte.js";
+import { carrySaved } from "$lib/settings/carry";
 import { LEGEND_COLLAPSED_KEY, pruneSaved } from "$lib/settings/prune";
 import { appliedSettings, type SavedSettings } from "$lib/settings/saved-settings.svelte.js";
 import {
@@ -21,7 +22,7 @@ import {
 	toolbarValues
 } from "./option-values.svelte.js";
 import { currentSelection, parsePollutantParam } from "./pollutant-param";
-import { buildToolbar, type ToolbarIcons } from "./toolbar-groups";
+import { buildToolbar, clusterTypes, type ToolbarIcons } from "./toolbar-groups";
 
 export interface MonitorMapToolbar {
 	/** The toolbar's groups and defaults, rebuilt as the metadata, pollutant and basemap change. */
@@ -72,7 +73,8 @@ export function createMonitorMapToolbar(
 			monitors,
 			settings: settingsGroup(map, {
 				icon: icons.settings,
-				clusters: { icon: icons.clusters },
+				// A switch per layer, on `clustered:<id>`; EV Chargers is one for both levels.
+				clusters: { icon: icons.clusters, types: clusterTypes(icons) },
 				basemap: { icons: { basemap: icons.basemap, theme: icons.theme } },
 				// With saving on, Reset is monitor-map's own row (below), so it can clear the entry.
 				reset: saved ? false : { icon: icons.reset }
@@ -128,10 +130,16 @@ export function createMonitorMapToolbar(
 		applyOptionChange({ ...values, ...defaults }, changed, targets);
 	}
 
-	/** Shows the current person's entry, after putting the previous one's keys back. Never saves. */
+	/** Shows the current person's entry, after putting the previous one's keys back. Saves only to store
+	 * an entry from 5.3 or earlier in today's form. */
 	function applySaved(store: SavedSettings, skipPollutant: boolean) {
-		// Reads before anything can save under the new key: a first sign-in copies here.
-		const entry = store.read();
+		// Reads before anything can save under the new key: a first sign-in copies here. An entry from
+		// 5.3 or earlier is carried over here, so its values show before the metadata arrives.
+		const raw = store.read();
+		const entry = carrySaved(raw, preset);
+		// Stored in the new form at once: a change saved before the prune merges into it, and the
+		// prune's carry would otherwise read that change against the old keys and undo it.
+		if ("clustered" in raw || "evStations" in raw) store.replace(entry);
 		const keys = Object.keys(entry);
 		notApplied = skipPollutant && "pollutant" in entry ? ["pollutant"] : [];
 		// A pollutant the entry sets isn't put back to the default first: that would fetch twice.
@@ -179,7 +187,11 @@ export function createMonitorMapToolbar(
 			prunedFor = key;
 			untrack(() => {
 				const entry = saved.read();
-				const pruned = pruneSaved(entry, preset, (id) => map.basemap.resolve(id));
+				// Pruned after the carry, but compared with what's stored: the old keys count as dropped,
+				// so the carried entry is saved.
+				const pruned = pruneSaved(carrySaved(entry, preset), preset, (id) =>
+					map.basemap.resolve(id)
+				);
 				const dropped = Object.keys(entry).filter((k) => !(k in pruned));
 				const changed = Object.keys(pruned).filter((k) => pruned[k] !== entry[k]);
 				if (dropped.length === 0 && changed.length === 0) return;

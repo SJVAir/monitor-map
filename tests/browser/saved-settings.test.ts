@@ -146,6 +146,78 @@ describe("saved settings in the toolbar", () => {
 		expect(valuesAt(items, ANON_KEY)).toEqual({ "type:purpleair": false });
 	});
 
+	it("carries a 5.3 entry over before the metadata, and saves it after", async () => {
+		const { screen, items } = await setup(
+			{ [ANON_KEY]: { clustered: false, evStations: true, "ev:lvl3": false } },
+			{ metaLoaded: false }
+		);
+		const carried = {
+			"clustered:monitors": false,
+			"clustered:sprayNotices": false,
+			"clustered:ev": false,
+			"ev:lvl2": true,
+			"ev:lvl3": false
+		};
+		expect(mapOptions).toMatchObject(carried);
+		expect("clustered" in mapOptions || "evStations" in mapOptions).toBe(false);
+		await screen.rerender({ metaLoaded: true });
+		await expect.poll(() => valuesAt(items, ANON_KEY)).toEqual(carried);
+		expect(mapOptions).toMatchObject(carried);
+	});
+
+	it("keeps an EV level turned on before the metadata over a 5.3 entry with EV off", async () => {
+		const { screen, items, trigger } = await setup(
+			{ [ANON_KEY]: { evStations: false } },
+			{ metaLoaded: false }
+		);
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		const ev = screen.getByRole("checkbox", { name: "EV Chargers" });
+		await expect.element(ev).toBeVisible();
+		ev.element()
+			.closest(".mapsdk-option-group")!
+			.querySelector<HTMLButtonElement>("button")!
+			.click();
+		await screen.getByRole("checkbox", { name: "Level 2" }).click();
+		expect(mapOptions["ev:lvl2"]).toBe(true);
+		await screen.rerender({ metaLoaded: true });
+		await expect
+			.poll(() => valuesAt(items, ANON_KEY))
+			.toEqual({ "ev:lvl2": true, "ev:lvl3": false });
+		expect(mapOptions["ev:lvl2"]).toBe(true);
+	});
+
+	it("puts every cluster switch on and the EV levels off on Reset after a carry", async () => {
+		const { screen, items, trigger } = await setup({
+			[ANON_KEY]: { clustered: false, evStations: true }
+		});
+		await expect.poll(() => valuesAt(items, ANON_KEY)).toMatchObject({ "ev:lvl2": true });
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		await screen.getByRole("button", { name: "mapsdk_options_reset" }).click();
+		expect(items.has(ANON_KEY)).toBe(false);
+		expect(mapOptions).toMatchObject({
+			"clustered:monitors": true,
+			"clustered:sprayNotices": true,
+			"clustered:ev": true,
+			"ev:lvl2": false,
+			"ev:lvl3": false
+		});
+	});
+
+	it("carries the next person's 5.3 entry over on a switch", async () => {
+		const { storage } = await setup({
+			[ANON_KEY]: { wind: true },
+			[settingsKey(USER_8)]: { clustered: false }
+		});
+		await expect.poll(() => storage.getItem.mock.calls.length).toBeGreaterThan(0);
+		setUser(USER_8);
+		await expect.poll(() => mapOptions["clustered:monitors"]).toBe(false);
+		expect(mapOptions["clustered:sprayNotices"]).toBe(false);
+		expect(mapOptions["clustered:ev"]).toBe(false);
+		expect("clustered" in mapOptions).toBe(false);
+	});
+
 	it("lets a URL pollutant win over the saved one", async () => {
 		const { trigger } = await setup({ [ANON_KEY]: { pollutant: "o3" } }, { urlPollutant: true });
 		await expect.poll(() => trigger("PM2.5")).toBeTruthy();

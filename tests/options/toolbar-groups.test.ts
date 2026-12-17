@@ -9,7 +9,6 @@ import {
 import type {
 	MonitorsOptions,
 	MonitorsOptionsInput,
-	OptionCheckbox,
 	OptionRow,
 	OptionsPreset
 } from "@sjvair/map-sdk";
@@ -205,9 +204,9 @@ describe("buildToolbar", () => {
 		]);
 		expect(layers.rows[1]).toBe(spray.row);
 		expect(layers.rows[2]).toBe(weather.row);
-		const ev = layers.rows[3] as OptionCheckbox;
+		const ev = layers.rows[3] as Extract<OptionRow, { kind: "group" }>;
 		expect(ev).toMatchObject({
-			kind: "checkbox",
+			kind: "group",
 			id: "evStations",
 			label: "EV Chargers",
 			icon: icons.evStations
@@ -235,9 +234,8 @@ describe("buildToolbar", () => {
 			"weatherStations:reading": "temperature",
 			sprayNotices: false,
 			basemap: "streets",
-			evStations: false,
-			"ev:lvl2": true,
-			"ev:lvl3": true,
+			"ev:lvl2": false,
+			"ev:lvl3": false,
 			wind: false
 		});
 	});

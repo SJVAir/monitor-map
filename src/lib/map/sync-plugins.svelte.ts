@@ -19,7 +19,7 @@ function entryOf(entry: PluginEntry): { plugin: MapPlugin; options?: PluginOptio
 /**
  * Keeps `map`'s plugins in step with `wanted()`, in `DRAW_ORDER`: adds a wanted plugin below the
  * first present plugin above it and removes one that is no longer wanted. A change to anything
- * `deps()` reads removes and re-adds every present plugin of `factories` (e.g. `clustered`,
+ * `deps()` reads removes and re-adds every present plugin of `factories` (e.g. a layer's cluster key,
  * which a plugin only takes when it is built). Call it during component setup.
  */
 export function syncPlugins(
