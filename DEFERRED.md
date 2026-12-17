@@ -9,6 +9,32 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
 
 ## Open
 
+- **The Settings menu should look like the other toolbar menus, and Marker Clusters should become
+  a dropdown with a toggle per data type.** _Noted 2026-12-16 (the user)._ The user's words: "The
+  settings need to be adjusted to better match the rest of toolbar options. No bold text, icons
+  aligned with each other, and options one more indent in from the icons (should probably line up
+  with start of text). Also, turn marker clusters into a dropdown with toggles for each data
+  type." In the code, the toolbar's Settings group comes from map-sdk's `settingsGroup`
+  (`monitor-map-toolbar.svelte.ts`), and `buildToolbar` (`toolbar-groups.ts`) adds its
+  `settings.groups` and `settings.defaults`. Marker Clusters is the `clustered` option: one switch
+  that `MonitorMapLayout.svelte` passes to monitors, spray notices and both EV layers. **Why
+  deferred:** a note only; the user didn't ask for it to be built in the spray notices work.
+  **Revisit when** the next monitor-map toolbar work starts, unless the user says otherwise.
+  - **The styling needs map-sdk.** The bold text is map-sdk's `.mapsdk-option-heading`
+    (`font-weight: 600`, on the Basemap select's label and the Theme radios' heading). The icon and
+    indent positions are also set by map-sdk's `OptionRows.svelte`. monitor-map doesn't override
+    map-sdk's CSS (CLAUDE.md), so this is a map-sdk change and then a re-pin.
+  - **The dropdown may not need map-sdk.** map-sdk's `kind: "group"` row is already a
+    select-all checkbox with a chevron over child checkboxes, the same row the Monitors menus use.
+    monitor-map could pass `clusters: false` to `settingsGroup` and add its own group row. The
+    open questions for that work:
+    - The group's children show only while at least one is on, so with every type off it folds.
+      Is that the dropdown the user means?
+    - A key per type replaces `clustered`. Saved settings drop keys that aren't in the defaults
+      (`pruneSaved`), so a saved `clustered: false` would be lost unless it is carried over.
+    - The plugin wiring reads `clustered` in one `syncPlugins` call, which would need a dependency
+      per type.
+
 - **The stale-value check, or all of saving, still lives in monitor-map.** _Deferred 2026-12-15
   (saved settings)._ Dropping saved keys the toolbar no longer offers is monitor-map's code, and
   it could be map-sdk's. **Why deferred:** only monitor-map saves settings today. **Revisit when**
