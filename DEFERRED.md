@@ -9,6 +9,13 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
 
 ## Open
 
+- **The EV carry-over saves both levels, even a `false` that equals today's default.** _Deferred
+  2026-12-17 (map-sdk 1.5.0 adoption, final review)._ `carrySaved` (`src/lib/settings/carry.ts`)
+  turns a 5.3 entry's `evStations` into `ev:lvl2` and `ev:lvl3` and writes both, so a person who
+  never turned EV on keeps an explicit "off" rather than following the default. **Why deferred:**
+  no effect while both levels default to off. **Revisit when** the EV levels' defaults change:
+  write a level only when it differs from the default.
+
 - **The stale-value check, or all of saving, still lives in monitor-map.** _Deferred 2026-12-15
   (saved settings)._ Dropping saved keys the toolbar no longer offers is monitor-map's code, and
   it could be map-sdk's. **Why deferred:** only monitor-map saves settings today. **Revisit when**

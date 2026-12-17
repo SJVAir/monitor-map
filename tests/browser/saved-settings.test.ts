@@ -165,6 +165,28 @@ describe("saved settings in the toolbar", () => {
 		expect(mapOptions).toMatchObject(carried);
 	});
 
+	it("keeps an EV level turned on before the metadata over a 5.3 entry with EV off", async () => {
+		const { screen, items, trigger } = await setup(
+			{ [ANON_KEY]: { evStations: false } },
+			{ metaLoaded: false }
+		);
+		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
+		trigger("mapsdk_options_layers").click();
+		const ev = screen.getByRole("checkbox", { name: "EV Chargers" });
+		await expect.element(ev).toBeVisible();
+		ev.element()
+			.closest(".mapsdk-option-group")!
+			.querySelector<HTMLButtonElement>("button")!
+			.click();
+		await screen.getByRole("checkbox", { name: "Level 2" }).click();
+		expect(mapOptions["ev:lvl2"]).toBe(true);
+		await screen.rerender({ metaLoaded: true });
+		await expect
+			.poll(() => valuesAt(items, ANON_KEY))
+			.toEqual({ "ev:lvl2": true, "ev:lvl3": false });
+		expect(mapOptions["ev:lvl2"]).toBe(true);
+	});
+
 	it("puts every cluster switch on and the EV levels off on Reset after a carry", async () => {
 		const { screen, items, trigger } = await setup({
 			[ANON_KEY]: { clustered: false, evStations: true }

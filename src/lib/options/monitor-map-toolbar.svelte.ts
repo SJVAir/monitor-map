@@ -130,11 +130,16 @@ export function createMonitorMapToolbar(
 		applyOptionChange({ ...values, ...defaults }, changed, targets);
 	}
 
-	/** Shows the current person's entry, after putting the previous one's keys back. Never saves. */
+	/** Shows the current person's entry, after putting the previous one's keys back. Saves only to store
+	 * an entry from 5.3 or earlier in today's form. */
 	function applySaved(store: SavedSettings, skipPollutant: boolean) {
 		// Reads before anything can save under the new key: a first sign-in copies here. An entry from
 		// 5.3 or earlier is carried over here, so its values show before the metadata arrives.
-		const entry = carrySaved(store.read(), preset);
+		const raw = store.read();
+		const entry = carrySaved(raw, preset);
+		// Stored in the new form at once: a change saved before the prune merges into it, and the
+		// prune's carry would otherwise read that change against the old keys and undo it.
+		if ("clustered" in raw || "evStations" in raw) store.replace(entry);
 		const keys = Object.keys(entry);
 		notApplied = skipPollutant && "pollutant" in entry ? ["pollutant"] : [];
 		// A pollutant the entry sets isn't put back to the default first: that would fetch twice.
