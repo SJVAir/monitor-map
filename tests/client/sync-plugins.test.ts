@@ -10,6 +10,7 @@ import { OPTION_DEFAULTS } from "../fixtures/option-defaults";
 const plugin = (id: string) => ({ id }) as unknown as MapPlugin;
 const factories: PluginFactories = {
 	wind: () => plugin("wind"),
+	"spray-notices": () => plugin("spray-notices"),
 	monitors: () => ({ plugin: plugin("monitors"), options: { selectionMode: "single" } })
 };
 
@@ -56,6 +57,16 @@ describe("syncPlugins", () => {
 		expect(fake.ids()).toEqual(["wind", "monitors"]);
 		expect(fake.added.at(-1)?.plugin.id).toBe("wind");
 		expect(fake.added.at(-1)?.options?.before).toBe("monitors");
+	});
+
+	it("adds spray notices below the monitors and rebuilds them with the clusters", () => {
+		mapOptions.sprayNotices = true;
+		start();
+		expect(fake.ids()).toEqual(["spray-notices", "monitors"]);
+		mapOptions.clustered = false;
+		flushSync();
+		expect(fake.removed).toContain("spray-notices");
+		expect(fake.ids()).toEqual(["spray-notices", "monitors"]);
 	});
 
 	it("removes a plugin that is no longer wanted", () => {

@@ -5,6 +5,7 @@ export const DRAW_ORDER = [
 	"wind",
 	"hms-smoke",
 	"hms-fire",
+	"spray-notices",
 	"collocation-sites",
 	"monitors",
 	"weather-stations",
@@ -31,6 +32,7 @@ export function wantedPlugins(
 		wanted.add("hms-smoke");
 		wanted.add("hms-fire");
 	}
+	if (values.sprayNotices === true) wanted.add("spray-notices");
 	if (monitorsOn) {
 		if (values.collocationSites === true && pollutant === "pm25") wanted.add("collocation-sites");
 		wanted.add("monitors");

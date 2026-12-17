@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flushSync } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
-import { initWhenWanted, pollWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
+import { initWhenWanted, pollWhenWanted } from "$lib/map/init-when-wanted.svelte.js";
 import { inEffectRoot } from "./fake-map.svelte.js";
 
 let stop: (() => void) | undefined;
 
 function start(init: () => Promise<void>, isOn: () => boolean) {
-	stop = inEffectRoot(() => initWhenWanted({ init }, isOn));
+	stop = inEffectRoot(() => initWhenWanted({ init }, isOn, "Pesticide sprays"));
 	flushSync();
 }
 
@@ -54,7 +54,7 @@ describe("initWhenWanted", () => {
 			() => true
 		);
 		await new Promise((r) => setTimeout(r, 0));
-		expect(spy).toHaveBeenCalledWith(expect.anything(), error);
+		expect(spy).toHaveBeenCalledWith("Pesticide sprays failed to load:", error);
 	});
 });
 

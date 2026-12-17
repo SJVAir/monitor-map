@@ -1,19 +1,22 @@
 import { untrack } from "svelte";
-import type { WeatherStationsStore } from "@sjvair/map-sdk/stores";
 
 /**
  * Calls `store.init()` the first time `isOn()` is true, and never again in this effect's life, so
  * remounting the layout or toggling the layer keeps the store and its chosen reading. A failed
- * init is logged, never thrown. Call during component setup.
+ * init is logged under `name` ("<name> failed to load:"), never thrown. Call during component setup.
  */
-export function initWhenWanted(store: Pick<WeatherStationsStore, "init">, isOn: () => boolean) {
+export function initWhenWanted(
+	store: { init(): Promise<void> },
+	isOn: () => boolean,
+	name: string
+) {
 	let started = false;
 	$effect(() => {
 		if (started || !isOn()) return;
 		started = true;
 		untrack(() => {
 			store.init().catch((error: unknown) => {
-				console.error("Weather stations failed to load:", error);
+				console.error(`${name} failed to load:`, error);
 			});
 		});
 	});
@@ -24,7 +27,7 @@ export function initWhenWanted(store: Pick<WeatherStationsStore, "init">, isOn: 
  * is initialized or while it polls, and pausing is idempotent. Call during component setup.
  */
 export function pollWhenWanted(
-	store: Pick<WeatherStationsStore, "resumeAutoUpdate" | "pauseAutoUpdate">,
+	store: { resumeAutoUpdate(): void; pauseAutoUpdate(): void },
 	isOn: () => boolean
 ) {
 	$effect(() => {

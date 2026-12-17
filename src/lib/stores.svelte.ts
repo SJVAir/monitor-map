@@ -3,6 +3,7 @@ import {
 	createHmsFireStore,
 	createHmsSmokeStore,
 	createMonitorsStore,
+	createSprayNoticesStore,
 	createWeatherStationsStore
 } from "@sjvair/map-sdk/stores";
 
@@ -15,3 +16,4 @@ export const hmsSmokeStore = createHmsSmokeStore();
 export const hmsFireStore = createHmsFireStore();
 export const collocationSitesStore = createCollocationSitesStore({ monitors: monitorsStore });
 export const weatherStationsStore = createWeatherStationsStore();
+export const sprayNoticesStore = createSprayNoticesStore();

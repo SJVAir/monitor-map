@@ -13,6 +13,7 @@ describe("DRAW_ORDER", () => {
 			"wind",
 			"hms-smoke",
 			"hms-fire",
+			"spray-notices",
 			"collocation-sites",
 			"monitors",
 			"weather-stations",
@@ -81,5 +82,23 @@ describe("wantedPlugins", () => {
 		expect(beforeId("wind", new Set(["weather-stations"]))).toBe("weather-stations");
 		expect(beforeId("monitors", new Set(["weather-stations", "ev-l2"]))).toBe("weather-stations");
 		expect(beforeId("weather-stations", new Set(["monitors", "ev-l3"]))).toBe("ev-l3");
+	});
+
+	it("adds spray notices only while the row is on", () => {
+		expect(wantedPlugins(options({ sprayNotices: true }), true, "pm25").has("spray-notices")).toBe(
+			true
+		);
+		expect(wantedPlugins(options({ sprayNotices: true }), false, null).has("spray-notices")).toBe(
+			true
+		);
+		expect(wantedPlugins(options({ sprayNotices: false }), true, "pm25").has("spray-notices")).toBe(
+			false
+		);
+		expect(wantedPlugins(options(), true, "pm25").has("spray-notices")).toBe(false);
+	});
+
+	it("draws spray notices under the monitors", () => {
+		expect(beforeId("spray-notices", new Set(["monitors", "ev-l2"]))).toBe("monitors");
+		expect(beforeId("hms-fire", new Set(["spray-notices", "monitors"]))).toBe("spray-notices");
 	});
 });

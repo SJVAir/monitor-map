@@ -29,8 +29,9 @@
 	} from "@sjvair/map-sdk";
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
+	import { mapSprayNoticesPlugin } from "$lib/spray-notices/spray-notices-plugin.js";
 	import { mapWeatherStationsPlugin } from "$lib/weather-stations/weather-stations-plugin.js";
-	import { initWhenWanted, pollWhenWanted } from "$lib/weather-stations/init-when-wanted.svelte.js";
+	import { initWhenWanted, pollWhenWanted } from "$lib/map/init-when-wanted.svelte.js";
 	import { mapMonitorsPlugin } from "$lib/monitors/monitors-plugin.js";
 	import { createEvStore } from "$lib/ev-stations/ev-store.svelte.js";
 	import { stationPopups } from "$lib/ev-stations/station-popup.svelte.js";
@@ -47,7 +48,8 @@
 		hmsFireStore,
 		hmsSmokeStore,
 		monitorsStore,
-		weatherStationsStore
+		weatherStationsStore,
+		sprayNoticesStore
 	} from "$lib/stores.svelte.js";
 	import {
 		bindBasemap,
@@ -134,9 +136,16 @@
 	const startPollutant = mountSelection(route.search.pollutant, saved, appliedKey);
 
 	// Stations load the first time the row is turned on.
-	initWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
+	initWhenWanted(
+		weatherStationsStore,
+		() => mapOptions.weatherStations === true,
+		"Weather stations"
+	);
 	// ...and they poll only while it is on (this also resumes a remount's paused store).
 	pollWhenWanted(weatherStationsStore, () => mapOptions.weatherStations === true);
+	// Spray notices the same way.
+	initWhenWanted(sprayNoticesStore, () => mapOptions.sprayNotices === true, "Pesticide sprays");
+	pollWhenWanted(sprayNoticesStore, () => mapOptions.sprayNotices === true);
 
 	// "?pollutant=none" (or a saved "none" without a URL pollutant) must turn monitors off before
 	// the effects below first run, so the state->URL effect never sees monitors on and overwrites
@@ -190,6 +199,8 @@
 					selection: selectedId ? { kind: "monitors", ids: [selectedId] } : null
 				}
 			}),
+			"spray-notices": () =>
+				mapSprayNoticesPlugin(sprayNoticesStore, mapOptions.clustered === true),
 			"ev-l2": () =>
 				evPlugin("lvl2", evStore.dataSource("lvl2"), { clustered: mapOptions.clustered === true }),
 			"ev-l3": () =>
@@ -291,6 +302,7 @@
 	onDestroy(() => {
 		monitorsManager.pauseAutoUpdate();
 		weatherStationsStore.pauseAutoUpdate();
+		sprayNoticesStore.pauseAutoUpdate();
 		map.destroy();
 	});
 </script>
