@@ -169,6 +169,10 @@ first and pass the in-memory object.
 - **Only what the person changed.** An entry holds every option the person changed, even one
   they set back to its default (Wind on, then off, saves `wind: false`). A saved value no longer
   follows a change to the default. Options the toolbar no longer offers are dropped.
+- **Older entries carry over.** In 5.4, Marker Clusters became a switch per layer and EV Chargers
+  a dropdown over its two levels. An entry saved by 5.3 or earlier opens as the person left it: its
+  one clusters switch sets every layer's, and EV Chargers' switch sets both levels. The entry is
+  saved in the new form once the map's metadata loads.
 - **The URL decides what the page opens with.** `?pollutant=` wins over a saved pollutant when the
   page loads.
 - **Reset clears.** The Reset row in the Settings group puts the defaults back and clears the

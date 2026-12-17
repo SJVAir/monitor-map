@@ -26,6 +26,17 @@ work around it here with CSS overrides or their internals.
 - **No PR just for a version bump.** The bump goes in the PR that carries the work.
 - **Never hardcode, print or commit a key.**
 - **Don't break existing hosts.** sjvair.com and the mobile app use the package entries below.
+- **No flakes** (the user, 2026-12-16: "if there was an error, fix the error"). A test that fails only
+  under load or only sometimes has a real cause: find it and fix it. Don't rerun, retry or defer it.
+  Raise a time limit only when the work is measured to need it; a limit that hides a hang is not a
+  fix. This includes CI reruns (`gh run rerun --failed`).
+- **Check before designing** (the user, 2026-12-17). Before proposing any option, read the code it
+  touches in every repo involved (other repos read-only) and say what you checked. Before stating
+  what exists, read it.
+- **Don't design around breaking another SJVAir repo** (the user, 2026-12-17). The user owns them all
+  and updates and releases them together. A new message key, option or changed signature is fine:
+  put things where they belong (map-sdk names its own presets' labels), list the change in the
+  release notes, and tell the coordinator, so the other repo adopts it in its own session.
 
 ## Deferred work and notes
 
@@ -123,7 +134,10 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
 - **Groups:** `buildToolbar` (`src/lib/options/toolbar-groups.ts`) combines map-sdk's presets with
   monitor-map's own rows, EV Chargers and Wind, whose defaults sit beside them. Layers holds
   map-sdk's Fire & Smoke, Pesticide Sprays and Weather Stations rows, then EV Chargers, in that
-  order. A station has a tooltip, no card or panel (`DEFERRED.md`).
+  order. A station has a tooltip, no card or panel (`DEFERRED.md`). EV Chargers is a `group` row
+  (id `evStations`, no value of its own) over `ev:lvl2` and `ev:lvl3`, both off by default.
+  Settings' Marker Clusters is a switch per layer, from `clusterTypes` (`toolbar-groups.ts`):
+  `clustered:monitors`, `clustered:sprayNotices` and `clustered:ev` (both EV levels).
 - **Wiring:** `createMonitorMapToolbar` (`src/lib/options/monitor-map-toolbar.svelte.ts`) is shared by
   `MonitorMapLayout` and the spec harness. Its `onchange` calls `applyOptionChange`, which sends each
   change to `mapOptions`, the monitors manager, the weather stations store (its reading) or the
@@ -138,7 +152,10 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   read doesn't copy the signed-out settings back; only the signed-out key is removed. A remount in
   the same page keeps the session's settings and doesn't re-read storage. A user change with the map
   open applies that user's settings, pollutant included, even with `?pollutant=` in the URL, which
-  only decides what the page opens with (`startupSelection`, `mountSelection`). The legend card's
+  only decides what the page opens with (`startupSelection`, `mountSelection`). An entry from 5.3
+  or earlier is carried over wherever it is read, before it is applied and before the prune
+  (`carrySaved`, `settings/carry.ts`): its `clustered` becomes each layer's switch, and its
+  `evStations` the levels the person saw. The legend card's
   state is in the same entry, as `legend:collapsed` (`LEGEND_COLLAPSED_KEY` in `prune.ts`, kept by
   `pruneSaved` though it's no toolbar row) and in `mapOptions`: a click on its chevron saves it
   through the toolbar's `saveLegendCollapsed`; the phone's automatic fold when a panel opens doesn't.
