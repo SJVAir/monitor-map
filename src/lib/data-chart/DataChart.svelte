@@ -4,7 +4,8 @@
 	import type { Attachment } from "svelte/attachments";
 	import type { DateRange as CalendarRange } from "bits-ui";
 	import { parseAbsolute } from "@internationalized/date";
-	import { Maximize, SquareX } from "@lucide/svelte";
+	import Maximize from "@lucide/svelte/icons/maximize";
+	import SquareX from "@lucide/svelte/icons/square-x";
 	import uPlot from "uplot";
 	import "uplot/dist/uPlot.min.css";
 	import { getMonitorEntriesCSVUrl } from "@sjvair/sdk/monitors";

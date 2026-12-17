@@ -132,3 +132,4 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **To keep an old page, copy its image folder and rewrite the paths in the HTML.** Otherwise the
   copy shows the newest screenshots.
 - **`npm run lint` stops at Prettier on untracked compare output.** Run `npx eslint .` separately.
+- Import Lucide icons by subpath, never the `@lucide/svelte` barrel (2026-12-16): a barrel import compiles every icon in the test runner, and after Lucide 1.93 a cold run timed out the first test.

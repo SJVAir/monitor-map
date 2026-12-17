@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { portal } from "$lib/actions";
-	import { SquareX } from "@lucide/svelte";
+	import SquareX from "@lucide/svelte/icons/square-x";
 	import { origin } from "@sjvair/sdk/http";
 
 	interface MonitorWidgetModalProps {

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ChevronDownIcon, InfoIcon } from "@lucide/svelte";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import InfoIcon from "@lucide/svelte/icons/info";
 	import { untrack } from "svelte";
 	import { Legend, legendSection, type MapContext } from "@sjvair/map-sdk";
 	import { isWideLayout } from "$lib/map/layout";

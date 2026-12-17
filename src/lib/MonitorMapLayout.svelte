@@ -2,27 +2,25 @@
 	import type { Snippet } from "svelte";
 	import { onDestroy, onMount, untrack } from "svelte";
 	import { searchParams } from "sv-router";
-	import {
-		BanIcon,
-		CloudRainIcon,
-		CloudSunIcon,
-		ContrastIcon,
-		CrosshairIcon,
-		DropletIcon,
-		DropletsIcon,
-		EvChargerIcon,
-		FlameIcon,
-		LayersIcon,
-		MapIcon,
-		Navigation2Icon,
-		NetworkIcon,
-		RadioTowerIcon,
-		RotateCcwIcon,
-		SettingsIcon,
-		SquareStackIcon,
-		ThermometerIcon,
-		WindIcon
-	} from "@lucide/svelte";
+	import BanIcon from "@lucide/svelte/icons/ban";
+	import CloudRainIcon from "@lucide/svelte/icons/cloud-rain";
+	import CloudSunIcon from "@lucide/svelte/icons/cloud-sun";
+	import ContrastIcon from "@lucide/svelte/icons/contrast";
+	import CrosshairIcon from "@lucide/svelte/icons/crosshair";
+	import DropletIcon from "@lucide/svelte/icons/droplet";
+	import DropletsIcon from "@lucide/svelte/icons/droplets";
+	import EvChargerIcon from "@lucide/svelte/icons/ev-charger";
+	import FlameIcon from "@lucide/svelte/icons/flame";
+	import LayersIcon from "@lucide/svelte/icons/layers";
+	import MapIcon from "@lucide/svelte/icons/map";
+	import Navigation2Icon from "@lucide/svelte/icons/navigation-2";
+	import NetworkIcon from "@lucide/svelte/icons/network";
+	import RadioTowerIcon from "@lucide/svelte/icons/radio-tower";
+	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
+	import SettingsIcon from "@lucide/svelte/icons/settings";
+	import SquareStackIcon from "@lucide/svelte/icons/square-stack";
+	import ThermometerIcon from "@lucide/svelte/icons/thermometer";
+	import WindIcon from "@lucide/svelte/icons/wind";
 	import {
 		collocationSitesPlugin,
 		hmsFirePlugin,
