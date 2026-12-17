@@ -11,6 +11,7 @@ import {
 import type { WeatherStationsStore } from "@sjvair/map-sdk/stores";
 import { untrack } from "svelte";
 import type { MonitorsManager } from "$lib/monitors/monitors.svelte.js";
+import { carrySaved } from "$lib/settings/carry";
 import { LEGEND_COLLAPSED_KEY, pruneSaved } from "$lib/settings/prune";
 import { appliedSettings, type SavedSettings } from "$lib/settings/saved-settings.svelte.js";
 import {
@@ -131,8 +132,9 @@ export function createMonitorMapToolbar(
 
 	/** Shows the current person's entry, after putting the previous one's keys back. Never saves. */
 	function applySaved(store: SavedSettings, skipPollutant: boolean) {
-		// Reads before anything can save under the new key: a first sign-in copies here.
-		const entry = store.read();
+		// Reads before anything can save under the new key: a first sign-in copies here. An entry from
+		// 5.3 or earlier is carried over here, so its values show before the metadata arrives.
+		const entry = carrySaved(store.read(), preset);
 		const keys = Object.keys(entry);
 		notApplied = skipPollutant && "pollutant" in entry ? ["pollutant"] : [];
 		// A pollutant the entry sets isn't put back to the default first: that would fetch twice.
@@ -180,7 +182,11 @@ export function createMonitorMapToolbar(
 			prunedFor = key;
 			untrack(() => {
 				const entry = saved.read();
-				const pruned = pruneSaved(entry, preset, (id) => map.basemap.resolve(id));
+				// Pruned after the carry, but compared with what's stored: the old keys count as dropped,
+				// so the carried entry is saved.
+				const pruned = pruneSaved(carrySaved(entry, preset), preset, (id) =>
+					map.basemap.resolve(id)
+				);
 				const dropped = Object.keys(entry).filter((k) => !(k in pruned));
 				const changed = Object.keys(pruned).filter((k) => pruned[k] !== entry[k]);
 				if (dropped.length === 0 && changed.length === 0) return;
