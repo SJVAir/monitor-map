@@ -35,7 +35,7 @@ configureMonitorMap({ maptilerKey: "...", nrelKey: "..." });
 ### Full-page map, via `sv-router`
 
 The default integration path mounts a complete map (monitors, collocation sites,
-wind, HMS smoke/fire, weather stations, EV stations) as a route in a host app that
+wind, HMS smoke/fire, pesticide sprays, weather stations, EV stations) as a route in a host app that
 uses `sv-router`:
 
 ```ts

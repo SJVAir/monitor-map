@@ -99,16 +99,15 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   links outside the map's routes into full page loads.
 - **Features are map-sdk plugins,** not hand-managed layers.
 - **Stores:** `src/lib/stores.svelte.ts` creates the app-wide data stores once (monitors, HMS smoke and
-  fire, collocation sites, weather stations, spray notices). It imports only `@sjvair/map-sdk/stores`, so `/core`
-  can reach it without the map engine. `monitorsManager` (`src/lib/monitors/monitors.svelte.ts`) is
-  a thin wrapper over the monitors store. The weather stations store loads on the first turn-on of
-  the layer and polls only while the row is on (`pollWhenWanted`); the layout also pauses it on
-  destroy. The spray notices store does the same. `initWhenWanted` and `pollWhenWanted` live in
-  `src/lib/map/init-when-wanted.svelte.ts`.
+  fire, collocation sites, weather stations, spray notices). It imports only
+  `@sjvair/map-sdk/stores`, so `/core` can reach it without the map engine. `monitorsManager`
+  (`src/lib/monitors/monitors.svelte.ts`) is a thin wrapper over the monitors store. The weather
+  stations store loads on the first turn-on of the layer and polls only while the row is on
+  (`pollWhenWanted`); the layout also pauses it on destroy. The spray notices store does the same.
+  `initWhenWanted` and `pollWhenWanted` live in `src/lib/map/init-when-wanted.svelte.ts`.
 - **Draw order:** `src/lib/options/plugin-order.ts` holds `DRAW_ORDER` (bottom to top: `wind`,
   `hms-smoke`, `hms-fire`, `spray-notices`, `collocation-sites`, `monitors`, `weather-stations`,
-  `ev-l2`, `ev-l3`) and
-  `wantedPlugins`, which says what the options want.
+  `ev-l2`, `ev-l3`) and `wantedPlugins`, which says what the options want.
 - **`syncPlugins`** (`src/lib/map/sync-plugins.svelte.ts`) adds and removes plugins in that order.
   `MonitorMapLayout` calls it twice: monitors, EV and spray notices, rebuilt when `clustered`
   changes, and the rest (including weather stations), which aren't.

@@ -212,7 +212,7 @@
 	);
 
 	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they
-	// sit in their own call without `deps`: a Marker Clusters change rebuilds only the monitors
+	// sit in their own call without `deps`: a Marker Clusters change rebuilds only the plugins
 	// above. DRAW_ORDER still holds across the two calls because `syncPlugins` reads `map.plugins`
 	// (every plugin on the map, whichever call added it) to find the plugin to add before.
 	syncPlugins(

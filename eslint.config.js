@@ -35,6 +35,11 @@ export default defineConfig(
 							name: "@lucide/svelte",
 							message:
 								"Import icons by subpath (`@lucide/svelte/icons/<name>`): the barrel compiles every icon."
+						},
+						{
+							name: "@lucide/svelte/icons",
+							message:
+								"Import icons by subpath (`@lucide/svelte/icons/<name>`): this path maps to the barrel."
 						}
 					]
 				}

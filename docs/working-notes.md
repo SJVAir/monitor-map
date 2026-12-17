@@ -60,6 +60,9 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **An error thrown in an action while mounting delays other effects.** Svelte stops that flush, so
   effects still waiting run only at the next one. That left the monitor chart loading for up to a
   minute on phones. Reproduce it by opening the panel inside the app, not by loading its URL.
+- **Import Lucide icons by subpath, never the barrel.** A `@lucide/svelte` import compiles every icon
+  in the test runner, and after Lucide 1.93 a cold run timed out the first test (2026-12-16).
+  ESLint's `no-restricted-imports` flags the barrel.
 
 ## Testing against an unreleased map-sdk and SDK
 
@@ -134,6 +137,3 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **To keep an old page, copy its image folder and rewrite the paths in the HTML.** Otherwise the
   copy shows the newest screenshots.
 - **`npm run lint` stops at Prettier on untracked compare output.** Run `npx eslint .` separately.
-- Import Lucide icons by subpath, never the `@lucide/svelte` barrel (2026-12-16): a barrel import
-  compiles every icon in the test runner, and after Lucide 1.93 a cold run timed out the first test.
-  ESLint's `no-restricted-imports` now flags the barrel.

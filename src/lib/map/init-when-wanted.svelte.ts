@@ -3,7 +3,8 @@ import { untrack } from "svelte";
 /**
  * Calls `store.init()` the first time `isOn()` is true, and never again in this effect's life, so
  * remounting the layout or toggling the layer keeps the store and its chosen reading. A failed
- * init is logged under `name` ("<name> failed to load:"), never thrown. Call during component setup.
+ * init is logged under `name` ("<name> failed to load:"), never thrown. Call during component
+ * setup.
  */
 export function initWhenWanted(
 	store: { init(): Promise<void> },

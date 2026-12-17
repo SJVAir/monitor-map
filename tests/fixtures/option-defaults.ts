@@ -7,6 +7,7 @@ export const OPTION_DEFAULTS: OptionValues = {
 	collocationSites: false,
 	clustered: true,
 	fireAndSmoke: true,
+	sprayNotices: false,
 	evStations: false,
 	"ev:lvl2": true,
 	"ev:lvl3": true,
