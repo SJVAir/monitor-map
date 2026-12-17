@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Work in `/home/alex/workspace/sjvair/monitor-map/.worktrees/pesticide-sprays`, branch `feature/pesticide-sprays`. Never touch the main checkout, its `compare-5.0*` items or `.worktrees/5.0-design`.
-- Until map-sdk 1.4.0 is published: `npm run map-sdk:pack` from the map-sdk worktree's state, then `npm install --no-save ./vendor/<tarball>` and `rm -rf node_modules/.vite` (`docs/working-notes.md`). `package.json` and the lockfile keep `"@sjvair/map-sdk": "1.2.0"` until the release exists; then pin `1.4.0` exactly. Never commit `vendor/`.
+- Until map-sdk 1.4.0 is published: `MAP_SDK_DIR=/home/alex/workspace/sjvair/map-sdk/.worktrees/spray-notices npm run map-sdk:pack` (the default packs map-sdk's main checkout, which lacks the preset), then `npm install --no-save ./vendor/<tarball>` and `rm -rf node_modules/.vite` (`docs/working-notes.md`). `package.json` and the lockfile keep `"@sjvair/map-sdk": "1.2.0"` until the release exists; then pin `1.4.0` exactly. Never commit `vendor/`.
 - `npm ls @maptiler/sdk svelte @sjvair/sdk` shows one copy each.
 - Values key `sprayNotices`, plugin key `spray-notices`, layer label `"Pesticide sprays"`.
 - Row icon: `PaintGunIcon` from `@lucide/svelte/icons/paint-gun`, `size={18} color="#708090"` like the other Layers icons.
@@ -49,7 +49,7 @@
 
 **Interfaces:**
 - Consumes: map-sdk `createSprayNoticesStore`, `sprayNoticesPlugin`, `SprayNoticeGroupProperties`, `SprayNoticesMeta`.
-- Produces: `sprayNoticesStore` (in `stores.svelte.ts`); `mapSprayNoticesPlugin(store: SprayNoticesStore, clustered: boolean): MapPlugin`; `DRAW_ORDER` = `wind, hms-smoke, hms-fire, spray-notices, collocation-sites, monitors, weather-stations, ev-l2, ev-l3`; `initWhenWanted(store: { init(): Promise<void> }, isOn: () => boolean, name: string)` (the log names the layer) and `pollWhenWanted(store: { resumeAutoUpdate(): void; pauseAutoUpdate(): void }, isOn)`.
+- Produces: `sprayNoticesStore` (in `stores.svelte.ts`); `mapSprayNoticesPlugin(store: SprayNoticesStore, clustered: boolean): MapPlugin` (map-sdk's `sprayNoticesPlugin({ id, source, meta, layerLabel, cluster })`); `DRAW_ORDER` = `wind, hms-smoke, hms-fire, spray-notices, collocation-sites, monitors, weather-stations, ev-l2, ev-l3`; `initWhenWanted(store: { init(): Promise<void> }, isOn: () => boolean, name: string)` (the log names the layer) and `pollWhenWanted(store: { resumeAutoUpdate(): void; pauseAutoUpdate(): void }, isOn)`.
 
 - [ ] **Step 1: Write the failing tests:** `DRAW_ORDER` equals the list above; `wantedPlugins({ sprayNotices: true }, …)` contains `spray-notices` and not when false; `beforeId("spray-notices", {monitors})` is `monitors`; `initWhenWanted` with a store whose `init` rejects logs `"Pesticide sprays failed to load:"`.
 - [ ] **Step 2: Run** `npx vitest run tests/options tests/client/init-when-wanted.test.ts`. Expected: new cases fail.
@@ -64,7 +64,7 @@
 - Test: `tests/options/toolbar-groups.test.ts`, `tests/browser/options-toolbar.test.ts`, `tests/browser/saved-settings.test.ts`, `tests/browser/toolbar-defaults.test.ts`
 
 **Interfaces:**
-- `ToolbarIcons.sprayNotices: OptionIcon`; `buildToolbar` input `sprayNotices: { row: OptionCheckbox; defaults: OptionValues }`, from `sprayNoticesOptions({ icons: { row: icons.sprayNotices }, help: sprayNoticesStore.meta?.explainer?.summary })` called inside the toolbar's `$derived`.
+- `ToolbarIcons.sprayNotices: OptionIcon`; `buildToolbar` input `sprayNotices: { row: OptionCheckbox; defaults: OptionValues }`, from `sprayNoticesOptions(map, { icons: { row: icons.sprayNotices } })` called inside the toolbar's `$derived` (map-sdk 1.4.0's final signature: labels through `map.messages`, no help text).
 
 - [ ] **Step 1: Write the failing tests:** Layers row ids in order `fireAndSmoke`, `sprayNotices`, `weatherStations`, `evStations`; defaults include `sprayNotices: false`; in the browser harness the row is labelled "Pesticide Sprays", toggling it sets `sprayNotices` true, Reset turns it off; a saved 5.2 entry without the key opens with the row off and keeps its other values.
 - [ ] **Step 2: Run** `npx vitest run tests/options/toolbar-groups.test.ts` and `npx vitest run --project browser tests/browser/options-toolbar.test.ts tests/browser/saved-settings.test.ts tests/browser/toolbar-defaults.test.ts`. Expected: new cases fail.
