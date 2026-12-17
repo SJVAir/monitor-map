@@ -187,61 +187,71 @@
 		}
 	});
 
-	// The options decide which plugins are on the map, in DRAW_ORDER. `clustered` is fixed when a
-	// plugin is built, so a change rebuilds it.
+	// The options decide which plugins are on the map, in DRAW_ORDER. Each clustered layer has its
+	// own Marker Clusters switch (`clustered:<id>`), fixed when its plugin is built, and its own call,
+	// so a switch rebuilds only that layer.
+	const wanted = () =>
+		wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, monitorsManager.pollutant);
+	const clustered = (id: "monitors" | "sprayNotices" | "ev") =>
+		mapOptions[`clustered:${id}`] === true;
 	syncPlugins(
 		map,
-		() => wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, monitorsManager.pollutant),
+		wanted,
 		{
 			monitors: () => ({
-				plugin: mapMonitorsPlugin(monitorsSource, { clustered: mapOptions.clustered === true }),
+				plugin: mapMonitorsPlugin(monitorsSource, { clustered: clustered("monitors") }),
 				// A removed plugin forgets its mode and selection, so each add passes them again.
 				options: {
 					selectionMode: "single",
 					selection: selectedId ? { kind: "monitors", ids: [selectedId] } : null
 				}
-			}),
-			"spray-notices": () =>
-				mapSprayNoticesPlugin(sprayNoticesStore, mapOptions.clustered === true),
-			"ev-l2": () =>
-				evPlugin("lvl2", evStore.dataSource("lvl2"), { clustered: mapOptions.clustered === true }),
-			"ev-l3": () =>
-				evPlugin("lvl3", evStore.dataSource("lvl3"), { clustered: mapOptions.clustered === true })
+			})
 		},
-		() => mapOptions.clustered === true
+		() => clustered("monitors")
+	);
+	syncPlugins(
+		map,
+		wanted,
+		{ "spray-notices": () => mapSprayNoticesPlugin(sprayNoticesStore, clustered("sprayNotices")) },
+		() => clustered("sprayNotices")
+	);
+	syncPlugins(
+		map,
+		wanted,
+		{
+			"ev-l2": () => evPlugin("lvl2", evStore.dataSource("lvl2"), { clustered: clustered("ev") }),
+			"ev-l3": () => evPlugin("lvl3", evStore.dataSource("lvl3"), { clustered: clustered("ev") })
+		},
+		() => clustered("ev")
 	);
 
 	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they
-	// sit in their own call without `deps`: a Marker Clusters change rebuilds only the plugins
-	// above. DRAW_ORDER still holds across the two calls because `syncPlugins` reads `map.plugins`
-	// (every plugin on the map, whichever call added it) to find the plugin to add before.
-	syncPlugins(
-		map,
-		() => wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, monitorsManager.pollutant),
-		{
-			wind: () => windPlugin(),
-			"hms-smoke": () =>
-				hmsSmokePlugin({
-					id: "hms-smoke",
-					source: hmsSmokeStore.dataSource,
-					layerLabel: "Smoke"
-				}),
-			"hms-fire": () =>
-				hmsFirePlugin({
-					id: "hms-fire",
-					source: hmsFireStore.groups,
-					hotspots: hmsFireStore.hotspots,
-					layerLabel: "Fires"
-				}),
-			"collocation-sites": () =>
-				collocationSitesPlugin({
-					id: "collocation-sites",
-					source: collocationSitesStore.dataSource,
-					layerLabel: "Collocation sites"
-				}),
-			"weather-stations": () => mapWeatherStationsPlugin(weatherStationsStore.dataSource)
-		}
-	);
+	// sit in their own call without `deps`. DRAW_ORDER holds across the calls because `syncPlugins`
+	// reads `map.plugins` (every plugin on the map, whichever call added it) to find the plugin to
+	// add before.
+	syncPlugins(map, wanted, {
+		wind: () => windPlugin(),
+		"hms-smoke": () =>
+			hmsSmokePlugin({
+				id: "hms-smoke",
+				source: hmsSmokeStore.dataSource,
+				layerLabel: "Smoke"
+			}),
+		"hms-fire": () =>
+			hmsFirePlugin({
+				id: "hms-fire",
+				source: hmsFireStore.groups,
+				hotspots: hmsFireStore.hotspots,
+				layerLabel: "Fires"
+			}),
+		"collocation-sites": () =>
+			collocationSitesPlugin({
+				id: "collocation-sites",
+				source: collocationSitesStore.dataSource,
+				layerLabel: "Collocation sites"
+			}),
+		"weather-stations": () => mapWeatherStationsPlugin(weatherStationsStore.dataSource)
+	});
 
 	// Keep the toolbar's pollutant (pm25 / o3 / none) and the "pollutant" URL param in
 	// sync, both directions. init() only seeds the pollutant on the store's first-ever

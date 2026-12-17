@@ -109,7 +109,8 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   `hms-smoke`, `hms-fire`, `spray-notices`, `collocation-sites`, `monitors`, `weather-stations`,
   `ev-l2`, `ev-l3`) and `wantedPlugins`, which says what the options want.
 - **`syncPlugins`** (`src/lib/map/sync-plugins.svelte.ts`) adds and removes plugins in that order.
-  `MonitorMapLayout` calls it twice: monitors, EV and spray notices, rebuilt when `clustered`
+  `MonitorMapLayout` calls it four times: monitors, spray notices and EV (both levels), each rebuilt
+  when its own Marker Clusters key (`clustered:monitors`, `clustered:sprayNotices`, `clustered:ev`)
   changes, and the rest (including weather stations), which aren't.
 
 ### Options and toolbar

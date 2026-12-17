@@ -8,11 +8,12 @@ import { fakeMap, inEffectRoot, type FakeMap } from "./fake-map.svelte.js";
 import { OPTION_DEFAULTS } from "../fixtures/option-defaults";
 
 const plugin = (id: string) => ({ id }) as unknown as MapPlugin;
-const factories: PluginFactories = {
+// As MonitorMapLayout splits them: a clustered layer in a call of its own, rebuilt by its own key.
+const monitorsFactories: PluginFactories = {
 	wind: () => plugin("wind"),
-	"spray-notices": () => plugin("spray-notices"),
 	monitors: () => ({ plugin: plugin("monitors"), options: { selectionMode: "single" } })
 };
+const sprayFactories: PluginFactories = { "spray-notices": () => plugin("spray-notices") };
 
 let fake: FakeMap;
 let stop: (() => void) | undefined;
@@ -20,12 +21,9 @@ let stop: (() => void) | undefined;
 function start(target: FakeMap = fakeMap()) {
 	fake = target;
 	stop = inEffectRoot(() => {
-		syncPlugins(
-			target.map,
-			() => wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, "pm25"),
-			factories,
-			() => mapOptions.clustered === true
-		);
+		const wanted = () => wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, "pm25");
+		syncPlugins(target.map, wanted, monitorsFactories, () => mapOptions["clustered:monitors"]);
+		syncPlugins(target.map, wanted, sprayFactories, () => mapOptions["clustered:sprayNotices"]);
 	});
 	flushSync();
 }
@@ -63,9 +61,18 @@ describe("syncPlugins", () => {
 		mapOptions.sprayNotices = true;
 		start();
 		expect(fake.ids()).toEqual(["spray-notices", "monitors"]);
-		mapOptions.clustered = false;
+		mapOptions["clustered:sprayNotices"] = false;
 		flushSync();
 		expect(fake.removed).toContain("spray-notices");
+		expect(fake.ids()).toEqual(["spray-notices", "monitors"]);
+	});
+
+	it("rebuilds only the layer whose cluster switch changed", () => {
+		mapOptions.sprayNotices = true;
+		start();
+		mapOptions["clustered:sprayNotices"] = false;
+		flushSync();
+		expect(fake.removed).toEqual(["spray-notices"]);
 		expect(fake.ids()).toEqual(["spray-notices", "monitors"]);
 	});
 
@@ -81,7 +88,7 @@ describe("syncPlugins", () => {
 	it("rebuilds present plugins with a fresh object when a dep changes", () => {
 		start();
 		const first = fake.map.plugins[0];
-		mapOptions.clustered = false;
+		mapOptions["clustered:monitors"] = false;
 		flushSync();
 		expect(fake.removed).toEqual(["monitors"]);
 		expect(fake.ids()).toEqual(["monitors"]);
