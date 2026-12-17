@@ -91,7 +91,7 @@ describe("syncPlugins", () => {
 
 	it("does not rebuild for an option change that leaves the wanted set as it is", () => {
 		start();
-		mapOptions["ev:lvl2"] = false; // EV chargers are off
+		mapOptions["weatherStations:reading"] = "humidity"; // no plugin here reads it
 		flushSync();
 		expect(fake.removed).toEqual([]);
 		expect(fake.added).toHaveLength(1);

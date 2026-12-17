@@ -38,9 +38,7 @@ export function wantedPlugins(
 		wanted.add("monitors");
 	}
 	if (values.weatherStations === true) wanted.add("weather-stations");
-	if (values.evStations === true) {
-		if (values["ev:lvl2"] === true) wanted.add("ev-l2");
-		if (values["ev:lvl3"] === true) wanted.add("ev-l3");
-	}
+	if (values["ev:lvl2"] === true) wanted.add("ev-l2");
+	if (values["ev:lvl3"] === true) wanted.add("ev-l3");
 	return wanted;
 }

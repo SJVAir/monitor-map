@@ -89,7 +89,9 @@ export function buildToolbar(input: {
 	});
 
 	// monitor-map's own rows; the presets default theirs.
-	const layersDefaults: OptionValues = { evStations: false, "ev:lvl2": true, "ev:lvl3": true };
+	// EV Chargers is a dropdown like the Monitors groups: its heading turns both levels on or off,
+	// and it has no switch of its own. Off when the map opens.
+	const layersDefaults: OptionValues = { "ev:lvl2": false, "ev:lvl3": false };
 	const layers: OptionGroup = {
 		id: "layers",
 		label: input.layersLabel,
@@ -100,7 +102,7 @@ export function buildToolbar(input: {
 			sprayNotices.row,
 			weather.row,
 			{
-				kind: "checkbox",
+				kind: "group",
 				id: "evStations",
 				label: "EV Chargers",
 				icon: icons.evStations,

@@ -51,11 +51,11 @@ describe("wantedPlugins", () => {
 		expect(off.has("monitors")).toBe(false);
 	});
 
-	it("draws each EV level that is on while EV chargers are on", () => {
-		const wanted = wantedPlugins(options({ evStations: true, "ev:lvl3": false }), true, "pm25");
-		expect(wanted.has("ev-l2")).toBe(true);
-		expect(wanted.has("ev-l3")).toBe(false);
-		const off = wantedPlugins(options({ evStations: false }), true, "pm25");
+	it("draws each EV level that is on", () => {
+		const wanted = wantedPlugins(options({ "ev:lvl3": true, "ev:lvl2": false }), true, "pm25");
+		expect(wanted.has("ev-l2")).toBe(false);
+		expect(wanted.has("ev-l3")).toBe(true);
+		const off = wantedPlugins(options({ "ev:lvl2": false, "ev:lvl3": false }), true, "pm25");
 		expect(off.has("ev-l2") || off.has("ev-l3")).toBe(false);
 	});
 

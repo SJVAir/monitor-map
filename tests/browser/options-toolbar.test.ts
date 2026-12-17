@@ -65,18 +65,30 @@ describe("monitor-map's options toolbar", () => {
 		expect(mapOptions["type:purpleair"]).toBe(true);
 	});
 
-	it("shows the EV levels only while EV Chargers is on", async () => {
-		const { screen, trigger } = await setup();
+	it("opens and closes the EV levels like the Monitors groups", async () => {
+		const { screen, onchanged, trigger } = await setup();
 		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
 		trigger("mapsdk_options_layers").click();
 		const ev = screen.getByRole("checkbox", { name: "EV Chargers" });
+		await expect.element(ev).not.toBeChecked();
+		const toggle = () =>
+			ev.element().closest(".mapsdk-option-group")!.querySelector<HTMLButtonElement>("button")!;
+		// Off by default, so the list starts closed; its button opens it without turning anything on.
+		expect(toggle().getAttribute("aria-expanded")).toBe("false");
 		await expect.element(screen.getByRole("checkbox", { name: "Level 2" })).not.toBeInTheDocument();
+		toggle().click();
+		await expect.element(screen.getByRole("checkbox", { name: "Level 2" })).not.toBeChecked();
+		await expect.element(screen.getByRole("checkbox", { name: "Level 3" })).not.toBeChecked();
+		expect(onchanged).not.toHaveBeenCalled();
+		// The heading turns both levels on in one change; turning it off leaves the list open.
 		await ev.click();
+		expect(onchanged).toHaveBeenCalledTimes(1);
+		expect(mapOptions["ev:lvl2"]).toBe(true);
+		expect(mapOptions["ev:lvl3"]).toBe(true);
+		await ev.click();
+		expect(mapOptions["ev:lvl2"]).toBe(false);
+		expect(mapOptions["ev:lvl3"]).toBe(false);
 		await expect.element(screen.getByRole("checkbox", { name: "Level 2" })).toBeVisible();
-		await expect.element(screen.getByRole("checkbox", { name: "Level 3" })).toBeVisible();
-		await ev.click();
-		await expect.element(screen.getByRole("checkbox", { name: "Level 2" })).not.toBeInTheDocument();
-		await expect.element(screen.getByRole("checkbox", { name: "Level 3" })).not.toBeInTheDocument();
 	});
 
 	it("puts Weather Stations before EV Chargers, its readings only while it's on", async () => {
@@ -170,9 +182,8 @@ describe("monitor-map's options toolbar", () => {
 			collocationSites: false,
 			clustered: true,
 			fireAndSmoke: true,
-			evStations: false,
-			"ev:lvl2": true,
-			"ev:lvl3": true,
+			"ev:lvl2": false,
+			"ev:lvl3": false,
 			wind: false,
 			weatherStations: false,
 			sprayNotices: false,

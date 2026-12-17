@@ -8,9 +8,8 @@ export const OPTION_DEFAULTS: OptionValues = {
 	clustered: true,
 	fireAndSmoke: true,
 	sprayNotices: false,
-	evStations: false,
-	"ev:lvl2": true,
-	"ev:lvl3": true,
+	"ev:lvl2": false,
+	"ev:lvl3": false,
 	wind: false,
 	weatherStations: false,
 	"weatherStations:reading": "temperature"
