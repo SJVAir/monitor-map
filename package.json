@@ -91,7 +91,7 @@
 		"@lucide/svelte": "^1.75.0",
 		"@maptiler/sdk": "~4.2.0",
 		"@maptiler/weather": "^4.0.1",
-		"@sjvair/map-sdk": "1.5.0",
+		"@sjvair/map-sdk": "1.5.1",
 		"@types/geojson": "^7946.0.16",
 		"clsx": "^2.1.1",
 		"color2k": "^2.0.4",
