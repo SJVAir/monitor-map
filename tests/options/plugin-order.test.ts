@@ -12,6 +12,7 @@ describe("DRAW_ORDER", () => {
 		expect([...DRAW_ORDER]).toEqual([
 			"wind",
 			"hms-smoke",
+			"methane-plumes",
 			"hms-fire",
 			"spray-notices",
 			"collocation-sites",
@@ -82,6 +83,13 @@ describe("wantedPlugins", () => {
 		expect(beforeId("wind", new Set(["weather-stations"]))).toBe("weather-stations");
 		expect(beforeId("monitors", new Set(["weather-stations", "ev-l2"]))).toBe("weather-stations");
 		expect(beforeId("weather-stations", new Set(["monitors", "ev-l3"]))).toBe("ev-l3");
+	});
+
+	it("adds methane plumes only while the row is on, even with monitors off", () => {
+		const on = options({ methanePlumes: true });
+		expect(wantedPlugins(on, true, "pm25").has("methane-plumes")).toBe(true);
+		expect(wantedPlugins(on, false, null).has("methane-plumes")).toBe(true);
+		expect(wantedPlugins(options(), true, "pm25").has("methane-plumes")).toBe(false);
 	});
 
 	it("adds spray notices only while the row is on", () => {

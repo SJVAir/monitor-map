@@ -2,6 +2,7 @@ import {
 	createCollocationSitesStore,
 	createHmsFireStore,
 	createHmsSmokeStore,
+	createMethanePlumesStore,
 	createMonitorsStore,
 	createSprayNoticesStore,
 	createWeatherStationsStore
@@ -16,4 +17,5 @@ export const hmsSmokeStore = createHmsSmokeStore();
 export const hmsFireStore = createHmsFireStore();
 export const collocationSitesStore = createCollocationSitesStore({ monitors: monitorsStore });
 export const weatherStationsStore = createWeatherStationsStore();
+export const methanePlumesStore = createMethanePlumesStore();
 export const sprayNoticesStore = createSprayNoticesStore();

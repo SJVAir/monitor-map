@@ -1,5 +1,6 @@
 import {
 	hmsOptions,
+	methanePlumesOptions,
 	monitorsOptions,
 	settingsGroup,
 	sprayNoticesOptions,
@@ -83,7 +84,8 @@ export function createMonitorMapToolbar(
 			// In the $derived, as hmsOptions: the reading labels are read when it's called, from
 			// metadata that arrives later (map-sdk caches the answers per map).
 			weather: weatherStationsOptions(map, { icons: weatherIcons }),
-			// In the $derived too: the label comes from map.messages when it is called.
+			// In the $derived too: the labels come from map.messages when the presets are called.
+			methane: methanePlumesOptions(map, { icons: { row: icons.methanePlumes } }),
 			sprayNotices: sprayNoticesOptions(map, { icons: { row: icons.sprayNotices } }),
 			meta: manager.meta,
 			selection: currentSelection(manager.pollutant, monitorsDisplay.monitorsOn),

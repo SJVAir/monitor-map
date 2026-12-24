@@ -41,4 +41,11 @@ describe("evPlugin", () => {
 		expect(evPlugin("lvl2", source("lvl2"), { clustered: true }).tooltipOnTouch).toBe(false);
 		expect(evPlugin("lvl3", source("lvl3"), { clustered: false }).tooltipOnTouch).toBe(false);
 	});
+
+	it("asks its host whether a station may show its hover card", () => {
+		const showsTooltip = (refKey: string) => refKey !== "open";
+		const plugin = evPlugin("lvl2", source("lvl2"), { clustered: true, showsTooltip });
+		expect(plugin.showsTooltip?.("open")).toBe(false);
+		expect(plugin.showsTooltip?.("other")).toBe(true);
+	});
 });

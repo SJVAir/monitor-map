@@ -9,6 +9,7 @@ export const OPTION_DEFAULTS: OptionValues = {
 	"clustered:sprayNotices": true,
 	"clustered:ev": true,
 	fireAndSmoke: true,
+	methanePlumes: false,
 	sprayNotices: false,
 	"ev:lvl2": false,
 	"ev:lvl3": false,
