@@ -11,6 +11,9 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   the code does.
 - **Park the pointer in any spec that clicks near the toolbar** (`tests/browser/park-pointer.ts`).
   The real mouse stays where the last click left it, and opens a dropdown drawn under it later.
+- **Await `expect.element(locator)` before calling `locator.element()`.** `.element()` is synchronous
+  and throws if the menu hasn't opened yet, so a new spec can fail for the wrong reason and look like
+  a correct first failure. Check that the first failure is the one you meant.
 - **`elementFromPoint` skips inert elements.** Lift `inert` for the check when testing what is
   painted on top, and put it back after.
 - **A stand-in for a map popup needs a `.maplibregl-popup-content` child.** MapLibre gives
@@ -56,10 +59,13 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **In a Playwright phone test, do every step with `tap()`.** One `click()` leaves an emulated mouse
   over a control. Chrome then fires `mouseout` after a later tap, which hides touch-hover bugs.
 - **MapLibre's popup focuses its first focusable element when it opens.** If that element is
-  off-screen, the map's container scrolls, and earlier position readings are wrong. The station popup
+  off-screen, the map's container scrolls, and earlier position readings are wrong. The map popup
   sets `focusAfterOpen: false` and focuses later with `preventScroll`.
 - **A popup with `closeOnClick` can fire `close` twice** when a feature click replaces it in the same
   click. Listen with `once("close")`.
+
+- **On a phone the open legend covers the lower half of the map.** A script that taps a feature there
+  taps the legend, and an earlier popup stays open. Fold the legend first.
 
 ## Svelte
 
