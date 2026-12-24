@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
 	hmsOptions,
+	methanePlumesOptions,
 	monitorsOptions,
 	settingsGroup,
 	sprayNoticesOptions,
@@ -54,6 +55,7 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		hms: hmsOptions(map),
 		weather: weatherStationsOptions(map),
 		sprayNotices: sprayNoticesOptions(map),
+		methane: methanePlumesOptions(map),
 		meta,
 		selection: "pm25",
 		layersLabel: "Layers",
@@ -71,6 +73,7 @@ it("defaults to the spec's table with map-sdk's presets", () => {
 		fireAndSmoke: true,
 		weatherStations: false,
 		sprayNotices: false,
+		methanePlumes: false,
 		"weatherStations:reading": "temperature",
 		"ev:lvl2": false,
 		"ev:lvl3": false,

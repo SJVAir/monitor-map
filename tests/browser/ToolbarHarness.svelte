@@ -78,6 +78,7 @@
 			"evLevel3",
 			"weatherStations",
 			"sprayNotices",
+			"methanePlumes",
 			"weatherTemperature",
 			"weatherHumidity",
 			"weatherDewpoint",

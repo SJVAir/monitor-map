@@ -10,6 +10,7 @@
 	import DropletIcon from "@lucide/svelte/icons/droplet";
 	import DropletsIcon from "@lucide/svelte/icons/droplets";
 	import EvChargerIcon from "@lucide/svelte/icons/ev-charger";
+	import FactoryIcon from "@lucide/svelte/icons/factory";
 	import FlameIcon from "@lucide/svelte/icons/flame";
 	import LayersIcon from "@lucide/svelte/icons/layers";
 	import MapIcon from "@lucide/svelte/icons/map";
@@ -28,9 +29,11 @@
 		hmsSmokePlugin,
 		OptionsToolbar
 	} from "@sjvair/map-sdk";
-	import { encodeRef } from "@sjvair/map-sdk/data";
+	import { encodeRef, type MethanePlumeProperties } from "@sjvair/map-sdk/data";
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
+	import MethanePopup from "$lib/methane-plumes/MethanePopup.svelte";
+	import { mapMethanePlumesPlugin } from "$lib/methane-plumes/methane-plumes-plugin.js";
 	import { mapSprayNoticesPlugin } from "$lib/spray-notices/spray-notices-plugin.js";
 	import { mapWeatherStationsPlugin } from "$lib/weather-stations/weather-stations-plugin.js";
 	import { initWhenWanted, pollWhenWanted } from "$lib/map/init-when-wanted.svelte.js";
@@ -50,6 +53,7 @@
 		collocationSitesStore,
 		hmsFireStore,
 		hmsSmokeStore,
+		methanePlumesStore,
 		monitorsStore,
 		weatherStationsStore,
 		sprayNoticesStore
@@ -106,6 +110,7 @@
 		reset: resetIcon,
 		evLevel2: { svg: ROW_ICONS.evLevel2 },
 		evLevel3: { svg: ROW_ICONS.evLevel3 },
+		methanePlumes: methanePlumesIcon,
 		sprayNotices: sprayNoticesIcon,
 		weatherStations: weatherStationsIcon,
 		weatherTemperature: weatherTemperatureIcon,
@@ -151,6 +156,10 @@
 	initWhenWanted(sprayNoticesStore, () => mapOptions.sprayNotices === true, "Pesticide sprays");
 	pollWhenWanted(sprayNoticesStore, () => mapOptions.sprayNotices === true);
 
+	// So do methane plumes.
+	initWhenWanted(methanePlumesStore, () => mapOptions.methanePlumes === true, "Methane plumes");
+	pollWhenWanted(methanePlumesStore, () => mapOptions.methanePlumes === true);
+
 	// "?pollutant=none" (or a saved "none" without a URL pollutant) must turn monitors off before
 	// the effects below first run, so the state->URL effect never sees monitors on and overwrites
 	// the param.
@@ -175,7 +184,7 @@
 	// The monitors the toolbar's Monitors rows let through; clusters are built from these.
 	const monitorsSource = filteredMonitors(monitorsStore.dataSource, mapOptions);
 
-	// The popup a clicked station opens, one at a time.
+	// The popup a clicked EV station or methane plume opens, one at a time.
 	const popups = mapPopups(map);
 
 	// EV chargers: each level is fetched the first time it is wanted. A failure shows in the legend
@@ -237,7 +246,7 @@
 		() => clustered("ev")
 	);
 
-	// Wind, Fire & Smoke, collocation sites and weather stations take no build-time option, so they
+	// Wind, Fire & Smoke, methane plumes, collocation sites and weather stations take no build-time option, so they
 	// sit in their own call without `deps`. DRAW_ORDER holds across the calls because `syncPlugins`
 	// reads `map.plugins` (every plugin on the map, whichever call added it) to find the plugin to
 	// add before.
@@ -248,6 +257,11 @@
 				id: "hms-smoke",
 				source: hmsSmokeStore.dataSource,
 				layerLabel: "Smoke"
+			}),
+		"methane-plumes": () =>
+			mapMethanePlumesPlugin(methanePlumesStore, {
+				layerLabel: map.messages("mapsdk_methane_row"),
+				showsTooltip: (key) => !popups.shows("methane-plumes", key)
 			}),
 		"hms-fire": () =>
 			hmsFirePlugin({
@@ -300,24 +314,53 @@
 		}
 		// A previous instance of this layout paused polling in onDestroy; init() is a no-op by now.
 		monitorsManager.resumeAutoUpdate();
-		const offFeatureClick = map.on("featureclick", ({ pluginId, ref, lngLat, touch }) => {
-			// A station clicked on the map or picked from the list: its popup.
-			if ((pluginId === "ev-l2" || pluginId === "ev-l3") && ref.kind === "feature") {
-				const station = evStore.station(ref.id);
-				if (!station) return;
-				popups.open({
-					pluginId,
-					refKey: encodeRef(ref),
-					lngLat,
-					touch,
-					mount: (target, onclose) => mount(EvPopup, { target, props: { station, onclose } })
-				});
-				return;
+		const offFeatureClick = map.on(
+			"featureclick",
+			({ pluginId, ref, properties, lngLat, touch }) => {
+				// A station clicked on the map or picked from the list: its popup.
+				if ((pluginId === "ev-l2" || pluginId === "ev-l3") && ref.kind === "feature") {
+					const station = evStore.station(ref.id);
+					if (!station) return;
+					popups.open({
+						pluginId,
+						refKey: encodeRef(ref),
+						lngLat,
+						touch,
+						mount: (target, onclose) => mount(EvPopup, { target, props: { station, onclose } })
+					});
+					return;
+				}
+				// A methane plume: its popup, which links to the source's area in the explorer.
+				if (pluginId === "methane-plumes") {
+					if (!properties) return;
+					const source = properties as unknown as MethanePlumeProperties;
+					popups.open({
+						pluginId,
+						refKey: source.refKey,
+						lngLat,
+						touch,
+						mount: (target, onclose) =>
+							mount(MethanePopup, {
+								target,
+								props: {
+									source,
+									// Live: the link comes with the metadata, which can arrive after the click.
+									get meta() {
+										return methanePlumesStore.meta;
+									},
+									messages: map.messages,
+									format: map.format,
+									onclose
+								}
+							})
+					});
+					return;
+				}
+				if (pluginId !== "monitors" || ref.kind !== "monitor") return;
+				navigate(`${basePath}/monitor/:id`, { params: { id: ref.id } }).catch(console.error);
+				map.easeTo({ center: lngLat, minZoom: 12 });
 			}
-			if (pluginId !== "monitors" || ref.kind !== "monitor") return;
-			navigate(`${basePath}/monitor/:id`, { params: { id: ref.id } }).catch(console.error);
-			map.easeTo({ center: lngLat, minZoom: 12 });
-		});
+		);
 		return () => {
 			offFeatureClick();
 			unbindBasemap();
@@ -334,6 +377,7 @@
 		monitorsManager.pauseAutoUpdate();
 		weatherStationsStore.pauseAutoUpdate();
 		sprayNoticesStore.pauseAutoUpdate();
+		methanePlumesStore.pauseAutoUpdate();
 		map.destroy();
 	});
 </script>
@@ -386,6 +430,7 @@
 {#snippet layersIcon()}<LayersIcon size={20} color="#708090" />{/snippet}
 {#snippet fireAndSmokeIcon()}<FlameIcon size={18} color="#ff4500" />{/snippet}
 {#snippet evStationsIcon()}<EvChargerIcon size={18} color="#708090" />{/snippet}
+{#snippet methanePlumesIcon()}<FactoryIcon size={18} color="#708090" />{/snippet}
 {#snippet sprayNoticesIcon()}<PaintGunIcon size={18} color="#708090" />{/snippet}
 {#snippet weatherStationsIcon()}<CloudSunIcon size={18} color="#708090" />{/snippet}
 {#snippet weatherTemperatureIcon()}<ThermometerIcon size={18} color="#ff4500" />{/snippet}
