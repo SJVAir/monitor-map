@@ -59,6 +59,7 @@
 	import LoadScreen, { disable as disableLoadScreen } from "$lib/LoadScreen.svelte";
 	import { untrack } from "svelte";
 	import { MapView } from "@sjvair/map-sdk";
+	import { escapesMap } from "$lib/map/escape-hatch";
 	import { useMonitorMapRouter } from "$lib/router-context";
 
 	let {
@@ -105,13 +106,8 @@
 		document.addEventListener(
 			"click",
 			(e) => {
-				const anchor = e
-					.composedPath()
-					.find((el) => el instanceof HTMLAnchorElement) as HTMLAnchorElement;
-				if (!anchor) return;
-				const { pathname } = new URL(anchor.href);
-				const isKnown = pathname === rootPath || knownRoutes.some((r) => pathname.startsWith(r));
-				if (!isKnown) {
+				const anchor = e.composedPath().find((el) => el instanceof HTMLAnchorElement);
+				if (anchor && escapesMap(anchor, e, { rootPath, knownRoutes })) {
 					e.stopImmediatePropagation();
 					window.location.href = anchor.href;
 				}
