@@ -63,7 +63,6 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   sets `focusAfterOpen: false` and focuses later with `preventScroll`.
 - **A popup with `closeOnClick` can fire `close` twice** when a feature click replaces it in the same
   click. Listen with `once("close")`.
-
 - **On a phone the open legend covers the lower half of the map.** A script that taps a feature there
   taps the legend, and an earlier popup stays open. Fold the legend first.
 

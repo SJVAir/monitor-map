@@ -9,6 +9,16 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
 
 ## Open
 
+- **No spec covers `MapShell`'s use of `escapesMap`.** _Deferred 2026-12-24 (methane plumes, final
+  review)._ The function has specs, but the listener around it (the capture phase, which puts it ahead
+  of sv-router) was only checked in a real browser. **Why deferred:** the listener didn't change, and
+  a spec would have to load another page. **Revisit when** that listener changes.
+- **A plain in-app link on iOS is left to the router.** _Deferred 2026-12-24 (methane plumes, final
+  review)._ `escapesMap` acts only on http(s) addresses, and the iOS app's pages are expected to be on
+  `capacitor://` (not checked on a device), so a plain link there no longer reloads the app as
+  Android's does. **Why deferred:** the mobile app has no such links. **Revisit if** a Capacitor host
+  adds plain links to its own pages.
+
 - **Wind logs WebGL errors.** _Deferred 2026-12-24 (methane plumes, the user)._ Turning Wind on logs
   "glTexSubImage2DRobustANGLE: Offset overflows texture dimensions", "glTexImage2DRobustANGLE: Texture
   is immutable" and "glCopyTexSubImage2D: Offset overflows texture dimensions", over and over, in the

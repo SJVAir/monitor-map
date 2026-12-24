@@ -29,10 +29,10 @@
 		hmsSmokePlugin,
 		OptionsToolbar
 	} from "@sjvair/map-sdk";
-	import { encodeRef, type MethanePlumeProperties } from "@sjvair/map-sdk/data";
+	import { encodeRef } from "@sjvair/map-sdk/data";
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
-	import MethanePopup from "$lib/methane-plumes/MethanePopup.svelte";
+	import { openMethanePopup } from "$lib/methane-plumes/open-methane-popup.js";
 	import { mapMethanePlumesPlugin } from "$lib/methane-plumes/methane-plumes-plugin.js";
 	import { mapSprayNoticesPlugin } from "$lib/spray-notices/spray-notices-plugin.js";
 	import { mapWeatherStationsPlugin } from "$lib/weather-stations/weather-stations-plugin.js";
@@ -246,10 +246,10 @@
 		() => clustered("ev")
 	);
 
-	// Wind, Fire & Smoke, methane plumes, collocation sites and weather stations take no build-time option, so they
-	// sit in their own call without `deps`. DRAW_ORDER holds across the calls because `syncPlugins`
-	// reads `map.plugins` (every plugin on the map, whichever call added it) to find the plugin to
-	// add before.
+	// Wind, Fire & Smoke, methane plumes, collocation sites and weather stations take no build-time
+	// option, so they sit in their own call without `deps`. DRAW_ORDER holds across the calls because
+	// `syncPlugins` reads `map.plugins` (every plugin on the map, whichever call added it) to find the
+	// plugin to add before.
 	syncPlugins(map, wanted, {
 		wind: () => windPlugin(),
 		"hms-smoke": () =>
@@ -332,28 +332,9 @@
 				}
 				// A methane plume: its popup, which links to the source's area in the explorer.
 				if (pluginId === "methane-plumes") {
-					if (!properties) return;
-					const source = properties as unknown as MethanePlumeProperties;
-					popups.open({
-						pluginId,
-						refKey: source.refKey,
-						lngLat,
-						touch,
-						mount: (target, onclose) =>
-							mount(MethanePopup, {
-								target,
-								props: {
-									source,
-									// Live: the link comes with the metadata, which can arrive after the click.
-									get meta() {
-										return methanePlumesStore.meta;
-									},
-									messages: map.messages,
-									format: map.format,
-									onclose
-								}
-							})
-					});
+					if (properties) {
+						openMethanePopup(popups, map, methanePlumesStore, { properties, lngLat, touch });
+					}
 					return;
 				}
 				if (pluginId !== "monitors" || ref.kind !== "monitor") return;

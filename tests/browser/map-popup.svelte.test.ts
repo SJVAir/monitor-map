@@ -50,11 +50,16 @@ vi.mock("@sjvair/map-sdk", () => ({ maptilerMap: () => gl }));
 
 const { mapPopups } = await import("$lib/map/map-popup.svelte.js");
 const { default: EvPopup } = await import("$lib/ev-stations/EvPopup.svelte");
-const { mount } = await import("svelte");
+const { mount, onDestroy } = await import("svelte");
 
 let plugins: { id: string }[] = $state.raw([]);
+let basemap = $state("streets");
 const map = {
-	basemap: { current: "streets" },
+	basemap: {
+		get current() {
+			return basemap;
+		}
+	},
 	gl,
 	get plugins() {
 		return plugins;
@@ -62,10 +67,14 @@ const map = {
 	easeTo: vi.fn()
 } as unknown as MapContext;
 
+/** The `refKey` of each content that was unmounted. */
+const unmounted: string[] = [];
+
 let cleanup: (() => void) | null = null;
 afterEach(() => {
 	cleanup?.();
 	built.length = 0;
+	unmounted.length = 0;
 });
 
 function popups(): MapPopups {
@@ -86,10 +95,16 @@ function open(target: MapPopups, pluginId: string, refKey: string, touch = false
 		lngLat: [-119.8, 36.7],
 		touch,
 		mount: (element, onclose) =>
-			mount(EvPopup, {
-				target: element,
-				props: { station: { station_name: refKey } as never, onclose }
-			})
+			mount(
+				(...args: Parameters<typeof EvPopup>) => {
+					onDestroy(() => unmounted.push(refKey));
+					return EvPopup(...args);
+				},
+				{
+					target: element,
+					props: { station: { station_name: refKey } as never, onclose }
+				}
+			)
 	});
 	flushSync();
 }
@@ -124,6 +139,7 @@ it("replaces another layer's popup", () => {
 	expect(shown()).toEqual([expect.stringContaining("p")]);
 	expect(target.shows("ev-l2", "a")).toBe(false);
 	expect(target.shows("methane-plumes", "p")).toBe(true);
+	expect(unmounted).toEqual(["a"]);
 });
 
 it("closes from its Close button", () => {
@@ -133,6 +149,7 @@ it("closes from its Close button", () => {
 	flushSync();
 	expect(shown()).toEqual([]);
 	expect(target.shows("ev-l2", "a")).toBe(false);
+	expect(unmounted).toEqual(["a"]);
 });
 
 it("closes when its layer leaves the map, and only then", () => {
@@ -144,4 +161,19 @@ it("closes when its layer leaves the map, and only then", () => {
 	plugins = [{ id: "ev-l2" }];
 	flushSync();
 	expect(shown()).toEqual([]);
+});
+
+it("closes on a basemap switch", () => {
+	open(popups(), "ev-l2", "a");
+	basemap = "satellite";
+	flushSync();
+	expect(shown()).toEqual([]);
+	expect(unmounted).toEqual(["a"]);
+});
+
+it("closes when the map's layout goes away", () => {
+	open(popups(), "ev-l2", "a");
+	cleanup!();
+	expect(shown()).toEqual([]);
+	expect(unmounted).toEqual(["a"]);
 });
