@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import { onDestroy, onMount, untrack } from "svelte";
+	import { mount, onDestroy, onMount, untrack } from "svelte";
 	import { searchParams } from "sv-router";
 	import BanIcon from "@lucide/svelte/icons/ban";
 	import CloudRainIcon from "@lucide/svelte/icons/cloud-rain";
@@ -28,6 +28,7 @@
 		hmsSmokePlugin,
 		OptionsToolbar
 	} from "@sjvair/map-sdk";
+	import { encodeRef } from "@sjvair/map-sdk/data";
 	import { windPlugin } from "$lib/wind/wind-plugin.js";
 	import { evPlugin } from "$lib/ev-stations/ev-plugin.svelte.js";
 	import { mapSprayNoticesPlugin } from "$lib/spray-notices/spray-notices-plugin.js";
@@ -35,7 +36,8 @@
 	import { initWhenWanted, pollWhenWanted } from "$lib/map/init-when-wanted.svelte.js";
 	import { mapMonitorsPlugin } from "$lib/monitors/monitors-plugin.js";
 	import { createEvStore } from "$lib/ev-stations/ev-store.svelte.js";
-	import { stationPopups } from "$lib/ev-stations/station-popup.svelte.js";
+	import EvPopup from "$lib/ev-stations/EvPopup.svelte";
+	import { mapPopups } from "$lib/map/map-popup.svelte.js";
 	import MapShell from "$lib/map/MapShell.svelte";
 	import { createLiveMap } from "$lib/map/live-map.svelte.js";
 	import { syncPlugins } from "$lib/map/sync-plugins.svelte.js";
@@ -173,10 +175,12 @@
 	// The monitors the toolbar's Monitors rows let through; clusters are built from these.
 	const monitorsSource = filteredMonitors(monitorsStore.dataSource, mapOptions);
 
+	// The popup a clicked station opens, one at a time.
+	const popups = mapPopups(map);
+
 	// EV chargers: each level is fetched the first time it is wanted. A failure shows in the legend
 	// with a retry.
 	const evStore = createEvStore();
-	const evPopups = stationPopups(map);
 	$effect(() => {
 		const wanted = wantedPlugins(mapOptions, monitorsDisplay.monitorsOn, monitorsManager.pollutant);
 		for (const [key, level] of [
@@ -219,8 +223,16 @@
 		map,
 		wanted,
 		{
-			"ev-l2": () => evPlugin("lvl2", evStore.dataSource("lvl2"), { clustered: clustered("ev") }),
-			"ev-l3": () => evPlugin("lvl3", evStore.dataSource("lvl3"), { clustered: clustered("ev") })
+			"ev-l2": () =>
+				evPlugin("lvl2", evStore.dataSource("lvl2"), {
+					clustered: clustered("ev"),
+					showsTooltip: (key) => !popups.shows("ev-l2", key)
+				}),
+			"ev-l3": () =>
+				evPlugin("lvl3", evStore.dataSource("lvl3"), {
+					clustered: clustered("ev"),
+					showsTooltip: (key) => !popups.shows("ev-l3", key)
+				})
 		},
 		() => clustered("ev")
 	);
@@ -292,7 +304,14 @@
 			// A station clicked on the map or picked from the list: its popup.
 			if ((pluginId === "ev-l2" || pluginId === "ev-l3") && ref.kind === "feature") {
 				const station = evStore.station(ref.id);
-				if (station) evPopups.open(pluginId, station, lngLat, { touch });
+				if (!station) return;
+				popups.open({
+					pluginId,
+					refKey: encodeRef(ref),
+					lngLat,
+					touch,
+					mount: (target, onclose) => mount(EvPopup, { target, props: { station, onclose } })
+				});
 				return;
 			}
 			if (pluginId !== "monitors" || ref.kind !== "monitor") return;

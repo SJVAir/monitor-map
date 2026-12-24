@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { popupAnchor, shiftInto } from "../../src/lib/ev-stations/popup-placement.js";
+import { popupAnchor, shiftInto } from "../../src/lib/map/popup-placement.js";
 
 const bounds = { top: 60, right: 399, bottom: 811, left: 12 };
 
