@@ -134,6 +134,29 @@ describe("saved settings in the toolbar", () => {
 			.not.toBeChecked();
 	});
 
+	it("saves, restores and resets the Methane Plumes row", async () => {
+		const first = await setup();
+		await expect.poll(() => first.trigger("mapsdk_options_layers")).toBeTruthy();
+		first.trigger("mapsdk_options_layers").click();
+		await first.screen.getByRole("checkbox", { name: "mapsdk_methane_row" }).click();
+		expect(valuesAt(first.items, ANON_KEY)).toEqual({ methanePlumes: true });
+		await first.screen.unmount();
+
+		// A new visit: the old value of a key the toolbar no longer has makes the prune store the entry.
+		resetModuleState();
+		const { screen, items, trigger } = await setup({
+			[ANON_KEY]: { methanePlumes: true, gone: true }
+		});
+		expect(mapOptions.methanePlumes).toBe(true);
+		await expect.poll(() => valuesAt(items, ANON_KEY)).toEqual({ methanePlumes: true });
+
+		await expect.poll(() => trigger("mapsdk_options_settings")).toBeTruthy();
+		trigger("mapsdk_options_settings").click();
+		await screen.getByRole("button", { name: "mapsdk_options_reset" }).click();
+		expect(mapOptions.methanePlumes).toBe(false);
+		expect(valuesAt(items, ANON_KEY)).toBeUndefined();
+	});
+
 	it("keeps a saved type key when the metadata arrives after mount", async () => {
 		const { screen, items } = await setup(
 			{ [ANON_KEY]: { "type:purpleair": false } },

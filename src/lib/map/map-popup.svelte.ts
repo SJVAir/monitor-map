@@ -1,16 +1,15 @@
-import { mount, unmount, untrack } from "svelte";
+import { unmount, untrack } from "svelte";
 import { Popup } from "@maptiler/sdk";
 import { maptilerMap, type MapContext } from "@sjvair/map-sdk";
-import EvPopup from "./EvPopup.svelte";
 import { popupAnchor, shiftInto, type Edges } from "./popup-placement";
-import type { EvStation } from "./types";
 
 /**
  * The popup's class. maplibre appends popups to the map container (MapView's `.mapsdk-gl`), which
  * the legend overlay follows; a z-index paints the popup above the legend (which has none) and
- * below map-sdk's list (2), card (3) and toolbar (4).
+ * below map-sdk's list (2), card (3) and toolbar (4). `monitor-map-popup` gives it the theme's colors
+ * (`PopupFrame.svelte`).
  */
-export const STATION_POPUP_CLASS = "z-1";
+export const MAP_POPUP_CLASS = "monitor-map-popup z-1";
 
 /** The popup's gap from the map's edges and from the toolbar, in px. */
 const MARGIN = 12;
@@ -27,29 +26,40 @@ function freeArea(container: HTMLElement): Edges {
 	};
 }
 
-export interface StationPopups {
+export interface MapPopupRequest {
+	/** The plugin the feature belongs to: the popup closes when it leaves the map. */
+	pluginId: string;
+	/** The feature the popup shows. */
+	refKey: string;
+	lngLat: [number, number];
 	/**
-	 * Opens `station`'s popup at `lngLat`, closing any other; it belongs to plugin `pluginId`. One a
-	 * tap opened (`touch`) closes on a tap elsewhere; one a click opened stays open, so it can be
-	 * read and used.
+	 * Whether a tap opened it. That one closes on a tap elsewhere; one a click opened stays open, so
+	 * it can be read and used.
 	 */
-	open(
-		pluginId: string,
-		station: EvStation,
-		lngLat: [number, number],
-		gesture: { touch: boolean }
-	): void;
+	touch: boolean;
+	/** Mounts the content in `target`, in a `PopupFrame` whose Close button calls `onclose`. */
+	mount(target: HTMLElement, onclose: () => void): Record<string, unknown>;
+}
+
+export interface MapPopups {
+	/** Opens a popup, closing any other. */
+	open(request: MapPopupRequest): void;
 	close(): void;
+	/**
+	 * Whether the open popup is this feature's. Reactive: a layer leaves out that feature's hover
+	 * card, which would cover the popup.
+	 */
+	shows(pluginId: string, refKey: string): boolean;
 }
 
 /**
- * The EV station popup, 4.x's (a MapTiler `Popup` with its own Close button, which a map click
- * leaves open; on touch, a tap elsewhere closes it). One is open at a time; it closes on a basemap
- * switch, when its plugin leaves the map, and when the GL map is replaced. Call it during component
- * setup: its effects live as long as the component.
+ * The map's popup, for every layer that has one (a MapTiler `Popup` whose content has its own Close
+ * button). One is open at a time; it closes on a basemap switch, when its plugin leaves the map, and
+ * when the GL map is replaced. Call it during component setup: its effects live as long as the
+ * component.
  */
-export function stationPopups(map: MapContext): StationPopups {
-	let current: { popup: Popup; pluginId: string } | null = $state.raw(null);
+export function mapPopups(map: MapContext): MapPopups {
+	let current: { popup: Popup; pluginId: string; refKey: string } | null = $state.raw(null);
 
 	function close() {
 		const open = current;
@@ -64,8 +74,8 @@ export function stationPopups(map: MapContext): StationPopups {
 		untrack(close);
 	});
 
-	// So does its plugin leaving the map (its level turned off). A Marker Clusters flip removes and
-	// re-adds the plugin in one pass, so the popup stays: the station is still there.
+	// So does its plugin leaving the map (its row turned off). A Marker Clusters flip removes and
+	// re-adds the plugin in one pass, so the popup stays: the feature is still there.
 	$effect(() => {
 		const ids = map.plugins.map((plugin) => plugin.id);
 		const open = current;
@@ -75,13 +85,13 @@ export function stationPopups(map: MapContext): StationPopups {
 	$effect(() => () => untrack(close));
 
 	return {
-		open(pluginId, station, lngLat, { touch }) {
+		open({ pluginId, refKey, lngLat, touch, mount }) {
 			close();
 			const gl = maptilerMap(map);
 			if (!gl) return;
 			const container = gl.getContainer();
 			const area = freeArea(container);
-			// Centred above or below the station (never beside it, which a phone is too narrow for),
+			// Centred above or below the feature (never beside it, which a phone is too narrow for),
 			// no wider than the map, then the map pans just enough to show all of it.
 			const popup = new Popup({
 				closeButton: false,
@@ -91,20 +101,17 @@ export function stationPopups(map: MapContext): StationPopups {
 				focusAfterOpen: false,
 				anchor: popupAnchor(gl.project(lngLat).y, area),
 				maxWidth: `${area.right - area.left}px`,
-				className: STATION_POPUP_CLASS
+				className: MAP_POPUP_CLASS
 			});
 			const target = document.createElement("div");
-			const instance = mount(EvPopup, {
-				target,
-				props: { station, onclose: () => popup.remove() }
-			});
+			const instance = mount(target, () => popup.remove());
 			popup.setLngLat(lngLat).setDOMContent(target);
-			// Once: a tap on another station removes this popup, then maplibre's click closes it again.
+			// Once: a tap on another feature removes this popup, then maplibre's click closes it again.
 			popup.once("close", () => {
 				unmount(instance);
 				if (current?.popup === popup) current = null;
 			});
-			current = { popup, pluginId };
+			current = { popup, pluginId, refKey };
 			popup.addTo(gl);
 
 			const box = popup.getElement().getBoundingClientRect();
@@ -128,6 +135,7 @@ export function stationPopups(map: MapContext): StationPopups {
 			}
 			popup.getElement().querySelector("button")?.focus({ preventScroll: true });
 		},
-		close
+		close,
+		shows: (pluginId, refKey) => current?.pluginId === pluginId && current.refKey === refKey
 	};
 }

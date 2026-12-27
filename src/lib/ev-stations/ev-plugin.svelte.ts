@@ -35,7 +35,11 @@ function clusterTooltip(level: EvLevel, count: number) {
 export function evPlugin(
 	level: EvLevel,
 	source: DataSource<EvFeatureProperties>,
-	options: { clustered: boolean }
+	options: {
+		clustered: boolean;
+		/** False for the station the open popup shows: its hover card would cover the popup. */
+		showsTooltip?: (refKey: string) => boolean;
+	}
 ): MapPlugin {
 	const { bg, border } = EV_STATION_LEVELS[level];
 	const icon = evStationIcon(bg, border);
@@ -46,6 +50,7 @@ export function evPlugin(
 		selectable: false,
 		// A tapped station opens its popup; a hover tooltip left by the tap would cover it.
 		tooltipOnTouch: false,
+		showsTooltip: options.showsTooltip,
 		icon: { category: () => level, draw: () => icon, size: ICON_SIZE },
 		detail: () => `${LEVEL_LABELS[level]} charger`,
 		...(options.clustered && {

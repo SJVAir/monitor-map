@@ -107,17 +107,21 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   (`src/lib/map/live-map.svelte.ts`) and renders it in `MapShell` (`src/lib/map/MapShell.svelte`).
 - `MapShell` owns the load screen, the panel (a third of the width on desktop, the bottom half on
   phones), map-sdk's `MapView` with its toolbar and overlay slots, and `routerEscapeHatch`, which turns
-  links outside the map's routes into full page loads.
+  links outside the map's routes into full page loads. `escapesMap` (`src/lib/map/escape-hatch.ts`)
+  decides which: a link with a `target` or `download`, a click with a modifier key and a `tel:` link
+  are left to the browser.
 - **Features are map-sdk plugins,** not hand-managed layers.
 - **Stores:** `src/lib/stores.svelte.ts` creates the app-wide data stores once (monitors, HMS smoke and
-  fire, collocation sites, weather stations, spray notices). It imports only
+  fire, methane plumes, collocation sites, weather stations, spray notices). It imports only
   `@sjvair/map-sdk/stores`, so `/core` can reach it without the map engine. `monitorsManager`
   (`src/lib/monitors/monitors.svelte.ts`) is a thin wrapper over the monitors store. The weather
   stations store loads on the first turn-on of the layer and polls only while the row is on
-  (`pollWhenWanted`); the layout also pauses it on destroy. The spray notices store does the same.
+  (`pollWhenWanted`); the layout also pauses it on destroy. The spray notices and methane
+  plumes stores do the same.
   `initWhenWanted` and `pollWhenWanted` live in `src/lib/map/init-when-wanted.svelte.ts`.
 - **Draw order:** `src/lib/options/plugin-order.ts` holds `DRAW_ORDER` (bottom to top: `wind`,
-  `hms-smoke`, `hms-fire`, `spray-notices`, `collocation-sites`, `monitors`, `weather-stations`,
+  `hms-smoke`, `methane-plumes`, `hms-fire`, `spray-notices`, `collocation-sites`,
+  `monitors`, `weather-stations`,
   `ev-l2`, `ev-l3`) and `wantedPlugins`, which says what the options want.
 - **`syncPlugins`** (`src/lib/map/sync-plugins.svelte.ts`) adds and removes plugins in that order.
   `MonitorMapLayout` calls it four times: monitors, spray notices and EV (both levels), each rebuilt
@@ -133,7 +137,8 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   in both directions (`src/lib/options/pollutant-param.ts`).
 - **Groups:** `buildToolbar` (`src/lib/options/toolbar-groups.ts`) combines map-sdk's presets with
   monitor-map's own rows, EV Chargers and Wind, whose defaults sit beside them. Layers holds
-  map-sdk's Fire & Smoke, Pesticide Sprays and Weather Stations rows, then EV Chargers, in that
+  map-sdk's Fire & Smoke, Methane Plumes, Pesticide Sprays and Weather Stations rows, then EV
+  Chargers, in that
   order. A station has a tooltip, no card or panel (`DEFERRED.md`). EV Chargers is a `group` row
   (id `evStations`, no value of its own) over `ev:lvl2` and `ev:lvl3`, both off by default.
   Settings' Marker Clusters is a switch per layer, from `clusterTypes` (`toolbar-groups.ts`):
@@ -169,7 +174,10 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
 
 - The legend (`src/lib/legend/LegendOverlay.svelte`) sits below `--mapsdk-toolbar-height` with no
   z-index, so map-sdk's toolbar, list and card paint above it.
-- The EV station popup takes `z-1` (`STATION_POPUP_CLASS`): above the legend, and below map-sdk's
+- **One popup for every layer:** `mapPopups` (`src/lib/map/map-popup.svelte.ts`) opens an EV station's
+  (`EvPopup`) or a methane plume's (`MethanePopup`), each in a `PopupFrame`, and closes any other. Its
+  `shows()` lets a layer leave out the hover card of the feature the popup shows.
+- The popup takes `z-1` (`MAP_POPUP_CLASS`): above the legend, and below map-sdk's
   toolbar, list and card.
 
 ### Wind, EV chargers and search

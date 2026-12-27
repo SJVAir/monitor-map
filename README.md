@@ -11,10 +11,10 @@ SJVAir's interactive air quality monitor map, built with Svelte 5, Vite and
 ## Installation
 
 ```bash
-npm install @sjvair/monitor-map "@sjvair/sdk@npm:@jsr/sjvair__sdk@^5.1.0"
+npm install @sjvair/monitor-map "@sjvair/sdk@npm:@jsr/sjvair__sdk@^5.6.0"
 ```
 
-`@sjvair/sdk` (5.x) is a peer dependency, so the host and the map share one copy and the host's
+`@sjvair/sdk` (`^5.6.0`) is a peer dependency, so the host and the map share one copy and the host's
 `setOrigin` covers both. It is published on JSR, so the host's `.npmrc` needs
 `@jsr:registry=https://npm.jsr.io` (and `allow-remote=root` on npm 12). `@sjvair/map-sdk` and
 `@maptiler/sdk` are ordinary dependencies.
@@ -35,7 +35,7 @@ configureMonitorMap({ maptilerKey: "...", nrelKey: "..." });
 ### Full-page map, via `sv-router`
 
 The default integration path mounts a complete map (monitors, collocation sites,
-wind, HMS smoke/fire, pesticide sprays, weather stations, EV stations) as a route in a host app that
+wind, HMS smoke/fire, methane plumes, pesticide sprays, weather stations, EV stations) as a route in a host app that
 uses `sv-router`:
 
 ```ts
@@ -64,6 +64,16 @@ export const { route, navigate, p, isActive, Router } = createRouter({
 This is what the sjvair.com widget uses, via `MonitorMapLayout` (the thin wrapper
 `monitorMapRoutes` points to). `sjvair-mobile` mounts the same route tree through the
 subpath entries described next, so the map stays off its startup path.
+
+### Methane plumes
+
+The Methane Plumes row in Layers (off when the map opens) shows Carbon Mapper's methane sources.
+
+- **Server:** they need sjvair.com #377. Until the server has it, the legend says the plumes couldn't
+  be loaded, and the rest of the map works as usual.
+- **Images:** the image server allows only `https://www.sjvair.com` and `https://sjvair.com`. On any
+  other origin each source is a dot. A Capacitor app needs native HTTP (`CapacitorHttp`), which isn't
+  bound by origins.
 
 ### Keeping the map off a host app's startup path
 
@@ -193,7 +203,7 @@ subscription status cancel their own superseded requests; that work resolves qui
 - **Keys:** pass the MapTiler and NREL keys with `configureMonitorMap({ maptilerKey, nrelKey })`
   (from `@sjvair/monitor-map` or `/core`). The library no longer reads them from the build
   environment.
-- **`@sjvair/sdk` is a peer dependency** (`^5.1.0`): install it in the host.
+- **`@sjvair/sdk` is a peer dependency** (`^5.6.0` since 5.5): install it in the host.
   `@sjvair/map-sdk` and `@maptiler/sdk` are ordinary dependencies; add neither.
 - **Svelte `^5.57.0`:** the `svelte` peer range was `^5.0.0`.
 - **`meta` is SDK 5.0's:** `meta.levels` is gone; read `meta.scale`.

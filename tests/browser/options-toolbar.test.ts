@@ -152,22 +152,27 @@ describe("monitor-map's options toolbar", () => {
 			.toBeChecked();
 	});
 
-	it("puts Pesticide Sprays between Fire & Smoke and Weather Stations, off until toggled", async () => {
+	it("puts Methane Plumes, then Pesticide Sprays, under Fire & Smoke, off until toggled", async () => {
 		const { screen, trigger } = await setup();
 		await expect.poll(() => trigger("mapsdk_options_layers")).toBeTruthy();
 		trigger("mapsdk_options_layers").click();
 		const row = screen.getByRole("checkbox", { name: "mapsdk_spray_notices_row" });
 		await expect.element(row).toBeVisible();
 		await expect.element(row).not.toBeChecked();
+		const methane = screen.getByRole("checkbox", { name: "mapsdk_methane_row" });
+		await expect.element(methane).not.toBeChecked();
 		const order = screen
 			.getByRole("checkbox")
 			.elements()
 			.map((e) => e.getAttribute("aria-label") ?? e.closest("label")?.textContent?.trim());
 		const at = (n: string) => order.indexOf(n);
-		expect(at("mapsdk_spray_notices_row")).toBe(at("mapsdk_options_fire_smoke") + 1);
+		expect(at("mapsdk_methane_row")).toBe(at("mapsdk_options_fire_smoke") + 1);
+		expect(at("mapsdk_spray_notices_row")).toBe(at("mapsdk_methane_row") + 1);
 		expect(at("mapsdk_options_weather_stations")).toBe(at("mapsdk_spray_notices_row") + 1);
 		await row.click();
 		expect(mapOptions.sprayNotices).toBe(true);
+		await methane.click();
+		expect(mapOptions.methanePlumes).toBe(true);
 	});
 
 	it("passes a picked reading to the weather store", async () => {

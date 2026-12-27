@@ -1,9 +1,10 @@
 import type { OptionValues } from "@sjvair/map-sdk";
 
-/** The map's plugins, bottom to top (4.x's layer order). */
+/** The map's plugins, bottom to top. */
 export const DRAW_ORDER = [
 	"wind",
 	"hms-smoke",
+	"methane-plumes",
 	"hms-fire",
 	"spray-notices",
 	"collocation-sites",
@@ -32,6 +33,7 @@ export function wantedPlugins(
 		wanted.add("hms-smoke");
 		wanted.add("hms-fire");
 	}
+	if (values.methanePlumes === true) wanted.add("methane-plumes");
 	if (values.sprayNotices === true) wanted.add("spray-notices");
 	if (monitorsOn) {
 		if (values.collocationSites === true && pollutant === "pm25") wanted.add("collocation-sites");

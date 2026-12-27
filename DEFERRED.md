@@ -9,6 +9,25 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
 
 ## Open
 
+- **No spec covers `MapShell`'s use of `escapesMap`.** _Deferred 2026-12-24 (methane plumes, final
+  review)._ The function has specs, but the listener around it (the capture phase, which puts it ahead
+  of sv-router) was only checked in a real browser. **Why deferred:** the listener didn't change, and
+  a spec would have to load another page. **Revisit when** that listener changes.
+- **A plain in-app link on iOS is left to the router.** _Deferred 2026-12-24 (methane plumes, final
+  review)._ `escapesMap` acts only on http(s) addresses, and the iOS app's pages are expected to be on
+  `capacitor://` (not checked on a device), so a plain link there no longer reloads the app as
+  Android's does. **Why deferred:** the mobile app has no such links. **Revisit if** a Capacitor host
+  adds plain links to its own pages.
+
+- **Wind logs WebGL errors.** _Deferred 2026-12-24 (methane plumes, the user)._ Turning Wind on logs
+  "glTexSubImage2DRobustANGLE: Offset overflows texture dimensions", "glTexImage2DRobustANGLE: Texture
+  is immutable" and "glCopyTexSubImage2D: Offset overflows texture dimensions", over and over, in the
+  iOS 26.5 simulator and in desktop Chromium. The wind still draws. The likely source is the particle
+  layer of `@maptiler/weather` 4.0.1, which copies textures as it runs; that isn't proven.
+  **Why deferred:** nothing looks wrong, a fix would mean patching their library, and its 5.0.0 needs
+  `@maptiler/sdk` 5 while map-sdk is on 4.2. **Revisit when** map-sdk moves to MapTiler SDK 5, or wind
+  stops drawing somewhere.
+
 - **The EV carry-over saves both levels, even a `false` that equals today's default.** _Deferred
   2026-12-17 (map-sdk 1.5.0 adoption, final review)._ `carrySaved` (`src/lib/settings/carry.ts`)
   turns a 5.3 entry's `evStations` into `ev:lvl2` and `ev:lvl3` and writes both, so a person who

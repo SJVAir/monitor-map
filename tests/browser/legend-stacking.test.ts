@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from "vitest";
 import { render } from "vitest-browser-svelte";
 import { page } from "vitest/browser";
 import "../../src/app.css";
-import { STATION_POPUP_CLASS } from "../../src/lib/ev-stations/station-popup.svelte.js";
+import { MAP_POPUP_CLASS } from "../../src/lib/map/map-popup.svelte.js";
 import LegendStackingHarness from "./LegendStackingHarness.svelte";
 
 // The legend sits in MapView's overlays, which render after map-sdk's toolbar and list. These
@@ -133,7 +133,7 @@ function stationPopupOverLegend(container: HTMLElement, legend: HTMLElement): HT
 	const box = legend.getBoundingClientRect();
 	const at = gl.getBoundingClientRect();
 	const popup = document.createElement("div");
-	popup.className = `maplibregl-popup ${STATION_POPUP_CLASS}`;
+	popup.className = `maplibregl-popup ${MAP_POPUP_CLASS}`;
 	Object.assign(popup.style, {
 		position: "absolute",
 		left: `${box.left - at.left + 20}px`,

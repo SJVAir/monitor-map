@@ -7,9 +7,9 @@ export interface Edges {
 }
 
 /**
- * The anchor of a station popup whose station is at `y` in the free area `bounds`: "top" (the
- * popup opens below the station) in its upper half, else "bottom" (above). The popup is always
- * centred on the station; `shiftInto` brings it into view sideways.
+ * The anchor of a popup whose feature is at `y` in the free area `bounds`: "top" (the
+ * popup opens below the feature) in its upper half, else "bottom" (above). The popup is always
+ * centred on the feature; `shiftInto` brings it into view sideways.
  */
 export function popupAnchor(y: number, bounds: Edges): "top" | "bottom" {
 	return y - bounds.top <= bounds.bottom - y ? "top" : "bottom";

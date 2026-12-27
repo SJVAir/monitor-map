@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CreditCard from "@lucide/svelte/icons/credit-card";
-	import X from "@lucide/svelte/icons/x";
 	import Zap from "@lucide/svelte/icons/zap";
+	import PopupFrame from "$lib/map/PopupFrame.svelte";
 	import type { EvStation } from "./types";
 
 	interface Props {
@@ -50,16 +50,7 @@
 	});
 </script>
 
-<div class="relative flex max-w-xs flex-col gap-2 p-1">
-	<!-- 24×24 px (WCAG 2.5.8), inset from the edge; the title's side padding keeps it clear. -->
-	<button
-		type="button"
-		class="text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-ring absolute top-1 right-1 flex size-6 items-center justify-center rounded-[var(--radius-control,var(--radius))] focus-visible:outline-2"
-		aria-label="Close"
-		onclick={onclose}
-	>
-		<X class="size-4" aria-hidden="true" />
-	</button>
+<PopupFrame {onclose}>
 	<p class="px-7 text-center text-lg font-bold">{computed.p.station_name}</p>
 
 	{#if computed.p.facility_type || computed.p.ev_network}
@@ -137,4 +128,4 @@
 			{/each}
 		</div>
 	{/if}
-</div>
+</PopupFrame>
