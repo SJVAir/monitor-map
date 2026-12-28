@@ -111,14 +111,14 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   decides which: a link with a `target` or `download`, a click with a modifier key and a `tel:` link
   are left to the browser.
 - **Features are map-sdk plugins,** not hand-managed layers.
-- **Stores:** `src/lib/stores.svelte.ts` creates the app-wide data stores once (monitors, HMS smoke and
-  fire, methane plumes, collocation sites, weather stations, spray notices). It imports only
+- **Stores:** `src/lib/stores.svelte.ts` creates the app-wide data stores once (monitors, HMS smoke
+  and fire, methane plumes, collocation sites, weather stations, spray notices). It imports only
   `@sjvair/map-sdk/stores`, so `/core` can reach it without the map engine. `monitorsManager`
   (`src/lib/monitors/monitors.svelte.ts`) is a thin wrapper over the monitors store. The weather
   stations store loads on the first turn-on of the layer and polls only while the row is on
-  (`pollWhenWanted`); the layout also pauses it on destroy. The spray notices and methane
-  plumes stores do the same.
-  `initWhenWanted` and `pollWhenWanted` live in `src/lib/map/init-when-wanted.svelte.ts`.
+  (`pollWhenWanted`); the layout also pauses it on destroy. The spray notices and methane plumes
+  stores do the same. `initWhenWanted` and `pollWhenWanted` live in
+  `src/lib/map/init-when-wanted.svelte.ts`.
 - **Draw order:** `src/lib/options/plugin-order.ts` holds `DRAW_ORDER` (bottom to top: `wind`,
   `hms-smoke`, `methane-plumes`, `hms-fire`, `spray-notices`, `collocation-sites`,
   `monitors`, `weather-stations`,
@@ -133,16 +133,18 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
 - **State** is one flat record, `mapOptions` (`src/lib/options/option-values.svelte.ts`). Plugins and
   `filteredMonitors` (`src/lib/monitors/filtered-source.svelte.ts`) read it.
 - **The pollutant isn't in `mapOptions`.** It's `monitorsManager.pollutant`. **None** isn't a value of
-  it: None sets `monitorsDisplay.monitorsOn` to false. `MonitorMapLayout` keeps `?pollutant=` in step
-  in both directions (`src/lib/options/pollutant-param.ts`).
+  it: None sets `monitorsDisplay.monitorsOn` to false. `syncPollutantUrl`
+  (`src/lib/options/pollutant-url.svelte.ts`) keeps `?pollutant=` in step in both directions: a change
+  adds a history entry, and filling in an address without a known pollutant replaces it, so Back can
+  leave the map.
 - **Groups:** `buildToolbar` (`src/lib/options/toolbar-groups.ts`) combines map-sdk's presets with
   monitor-map's own rows, EV Chargers and Wind, whose defaults sit beside them. Layers holds
   map-sdk's Fire & Smoke, Methane Plumes, Pesticide Sprays and Weather Stations rows, then EV
-  Chargers, in that
-  order. A station has a tooltip, no card or panel (`DEFERRED.md`). EV Chargers is a `group` row
-  (id `evStations`, no value of its own) over `ev:lvl2` and `ev:lvl3`, both off by default.
-  Settings' Marker Clusters is a switch per layer, from `clusterTypes` (`toolbar-groups.ts`):
-  `clustered:monitors`, `clustered:sprayNotices` and `clustered:ev` (both EV levels).
+  Chargers, in that order. A station has a tooltip, no card or panel (`DEFERRED.md`). EV Chargers is
+  a `group` row (id `evStations`, no value of its own) over `ev:lvl2` and `ev:lvl3`, both off by
+  default. Settings' Marker Clusters is a switch per layer, from `clusterTypes`
+  (`toolbar-groups.ts`): `clustered:monitors`, `clustered:sprayNotices` and `clustered:ev` (both EV
+  levels).
 - **Wiring:** `createMonitorMapToolbar` (`src/lib/options/monitor-map-toolbar.svelte.ts`) is shared by
   `MonitorMapLayout` and the spec harness. Its `onchange` calls `applyOptionChange`, which sends each
   change to `mapOptions`, the monitors manager, the weather stations store (its reading) or the
@@ -211,9 +213,14 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   it. `MonitorMapLayout` stops polling on destroy and resumes it on mount.
 - **Work the library starts itself** (panel, chart, subscription status) has its own
   `AbortController`, and a superseded call **resolves quietly**.
+- **Time limits:** the panel's monitor and alert settings (15 seconds) and the chart (30) load through
+  `withTimeLimit`, which rejects with a `TimeoutError` and never aborts the caller's own signal, so an
+  aborted signal still means "replaced or closed". The map's first load is limited by map-sdk's
+  monitors store (45 seconds a request), whose error the load screen shows.
 - **A caller's signal** that aborts **rejects** with its reason. For the shared `init()` it ends only
   that caller's wait. The run stops only when every caller passed a signal and all of them aborted.
-- `src/lib/abort.ts` has the helpers: `anySignal` (call its `dispose()`) and `untilAborted`.
+- `src/lib/abort.ts` has the helpers: `anySignal` (call its `dispose()`), `untilAborted` and
+  `withTimeLimit`.
 
 ## Packaging
 

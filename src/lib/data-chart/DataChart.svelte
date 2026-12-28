@@ -12,6 +12,7 @@
 	import { RangeCalendar } from "$lib/components/ui/range-calendar";
 	import type { PanelPollutant } from "../monitors/panel-pollutant";
 	import { monitorsManager } from "../monitors/monitors.svelte";
+	import LoadError from "$lib/LoadError.svelte";
 	import { DataChartManager } from "./data-chart.svelte";
 	import {
 		createDateRange,
@@ -37,6 +38,8 @@
 
 	const chartManager = new DataChartManager();
 	let expanded = $state(false);
+	// The last load failed and there is no earlier chart to keep: an error, not an empty range.
+	let loadFailed = $state(false);
 	let calendarValue = $state<CalendarRange | undefined>({
 		start: parseAbsolute(chartManager.dateRange.start, "America/Los_Angeles"),
 		end: parseAbsolute(chartManager.dateRange.end, "America/Los_Angeles")
@@ -170,24 +173,27 @@
 		// superseded load will never clear it.
 		const ownsLoading = !silent || chartManager.loading;
 		chartManager.loading = ownsLoading;
-		let data: Awaited<ReturnType<typeof fetchChartData>>;
+		if (ownsLoading) loadFailed = false;
 		try {
-			data = await fetchChartData(monitor, chartManager.dateRange, pollutant, {
+			const data = await fetchChartData(monitor, chartManager.dateRange, pollutant, {
 				signal: controller.signal
 			});
+			// A newer request (another range, monitor, pollutant or refresh) owns the chart now.
+			if (request !== chartRequest) return;
+			chartManager.chartData = data;
+			chartManager.loading = false;
+			loadFailed = false;
 		} catch (err) {
-			// Superseded or closed: the newer call owns `loading` and the chart, so leave both.
+			// Superseded or closed: the newer call owns `loading` and the chart, so leave both. The
+			// time limit doesn't abort this signal, so it counts as a failure.
 			if (controller.signal.aborted || request !== chartRequest) return;
 			console.error("Failed to load chart data: ", err);
-			data = [];
+			// A background refresh that failed keeps the chart already on screen.
+			if (!ownsLoading) return;
+			chartManager.chartData = [];
+			chartManager.loading = false;
+			loadFailed = true;
 		}
-		// A newer request (another range, monitor, pollutant or refresh) owns the chart now.
-		if (request !== chartRequest) return;
-		// A failed request resolves to [] (an empty range is [[], []]); a background refresh
-		// that failed keeps the chart already on screen.
-		if (!ownsLoading && data.length === 0) return;
-		chartManager.chartData = data;
-		chartManager.loading = false;
 	}
 
 	function onUpdate() {
@@ -304,7 +310,11 @@
 		</div>
 
 		<div class="chart-area relative">
-			{#if chartManager.loading || noChartData}
+			{#if loadFailed}
+				<div class="absolute inset-0 flex items-center justify-center">
+					<LoadError message="Couldn't load the chart." onretry={() => loadChartData()} />
+				</div>
+			{:else if chartManager.loading || noChartData}
 				<div
 					class="absolute inset-0 flex flex-col items-center justify-center text-center text-2xl font-bold"
 				>

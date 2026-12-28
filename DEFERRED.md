@@ -14,10 +14,16 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
   of sv-router) was only checked in a real browser. **Why deferred:** the listener didn't change, and
   a spec would have to load another page. **Revisit when** that listener changes.
 - **A plain in-app link on iOS is left to the router.** _Deferred 2026-12-24 (methane plumes, final
-  review)._ `escapesMap` acts only on http(s) addresses, and the iOS app's pages are expected to be on
-  `capacitor://` (not checked on a device), so a plain link there no longer reloads the app as
+  review)._ `escapesMap` acts only on http(s) addresses, and the iOS app's pages are at
+  `capacitor://localhost` (confirmed in the simulator, 2026-12-24 and 2026-12-27), so a plain link there no longer reloads the app as
   Android's does. **Why deferred:** the mobile app has no such links. **Revisit if** a Capacitor host
   adds plain links to its own pages.
+
+- **Saving an alert that never gets an answer shows nothing.** _Deferred 2026-12-27 (5.5.1, the
+  user)._ A save that fails says so, but one that hangs leaves the alert menu waiting. **Why
+  deferred:** the server may have accepted it, so a time limit can't say it failed; it would have to
+  say the save couldn't be confirmed, and load the real state again. **Revisit when** the
+  subscription control changes, or someone reports it.
 
 - **Wind logs WebGL errors.** _Deferred 2026-12-24 (methane plumes, the user)._ Turning Wind on logs
   "glTexSubImage2DRobustANGLE: Offset overflows texture dimensions", "glTexImage2DRobustANGLE: Texture

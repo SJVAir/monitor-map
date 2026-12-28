@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PANEL_TIME_LIMIT_MS } from "$lib/abort";
 import { MonitorDetailsState } from "$lib/monitors/monitor-details.svelte.js";
 
 const sdk = vi.hoisted(() => ({ getMonitorDetails: vi.fn() }));
@@ -240,6 +241,58 @@ describe("MonitorDetailsState", () => {
 		await details.load("a");
 
 		expect(details.status).toBe("failed");
+		expect(logged).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("MonitorDetailsState when the server never answers", () => {
+	beforeEach(() => void vi.useFakeTimers());
+	afterEach(() => void vi.useRealTimers());
+
+	it("fails at the time limit, drops the late answer, and loads on retry", async () => {
+		const hung = deferred<ReturnType<typeof monitor>>();
+		sdk.getMonitorDetails.mockReturnValueOnce(hung.promise);
+
+		void details.load("a");
+		await vi.advanceTimersByTimeAsync(PANEL_TIME_LIMIT_MS - 1);
+		expect(details.status).toBe("loading");
+		await vi.advanceTimersByTimeAsync(1);
+		expect(details.status).toBe("failed");
+
+		hung.resolve(monitor("a", "late"));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(details.status).toBe("failed");
+		expect(details.monitor).toBeNull();
+
+		sdk.getMonitorDetails.mockResolvedValueOnce(monitor("a"));
+		await details.retry();
+		expect(details.status).toBe("ready");
+	});
+
+	it("shows no error for a monitor that was left mid-load", async () => {
+		sdk.getMonitorDetails.mockReturnValueOnce(new Promise(() => {}));
+		void details.load("a");
+		await vi.advanceTimersByTimeAsync(PANEL_TIME_LIMIT_MS - 1000);
+		sdk.getMonitorDetails.mockReturnValueOnce(new Promise(() => {}));
+		void details.load("b");
+
+		// Past a's limit, not b's.
+		await vi.advanceTimersByTimeAsync(2000);
+
+		expect(details.status).toBe("loading");
+		expect(logged).not.toHaveBeenCalled();
+	});
+
+	it("keeps the data on screen when a refresh hangs", async () => {
+		sdk.getMonitorDetails.mockResolvedValueOnce(monitor("a"));
+		await details.load("a");
+		sdk.getMonitorDetails.mockReturnValueOnce(new Promise(() => {}));
+
+		void details.refresh();
+		await vi.advanceTimersByTimeAsync(PANEL_TIME_LIMIT_MS);
+
+		expect(details.status).toBe("ready");
+		expect(details.monitor).toEqual(monitor("a"));
 		expect(logged).toHaveBeenCalledTimes(1);
 	});
 });

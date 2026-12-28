@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 	import { mount, onDestroy, onMount, untrack } from "svelte";
-	import { searchParams } from "sv-router";
 	import BanIcon from "@lucide/svelte/icons/ban";
 	import CloudRainIcon from "@lucide/svelte/icons/cloud-rain";
 	import CloudSunIcon from "@lucide/svelte/icons/cloud-sun";
@@ -70,12 +69,8 @@
 	import pm25Icon from "$lib/assets/icons/pm25/pm25-02-particle-field.svg";
 	import ozoneIcon from "$lib/assets/icons/ozone/ozone-08-sunrise-haze.svg";
 	import { wantedPlugins } from "$lib/options/plugin-order";
-	import {
-		applyPollutantSelection,
-		currentSelection,
-		mountSelection,
-		parsePollutantParam
-	} from "$lib/options/pollutant-param";
+	import { mountSelection, parsePollutantParam } from "$lib/options/pollutant-param";
+	import { syncPollutantUrl } from "$lib/options/pollutant-url.svelte.js";
 	import { appliedSettings, savedSettings } from "$lib/settings/saved-settings.svelte.js";
 	import Search from "$lib/search/Search.svelte";
 	import { useMonitorMapRouter } from "./router-context";
@@ -279,30 +274,8 @@
 		"weather-stations": () => mapWeatherStationsPlugin(weatherStationsStore.dataSource)
 	});
 
-	// Keep the toolbar's pollutant (pm25 / o3 / none) and the "pollutant" URL param in
-	// sync, both directions. init() only seeds the pollutant on the store's first-ever
-	// initialization; this effect applies a later "?pollutant=" change (e.g. navigating in from
-	// elsewhere, or back/forward) to an already-running map.
-	$effect(() => {
-		const selection = parsePollutantParam(route.search.pollutant);
-		if (!monitorsManager.initialized || !selection) return;
-		// Read current state via untrack: this effect must only react to the URL changing. Tracking
-		// state here would make a UI-driven change re-trigger this effect before the effect below
-		// syncs the URL, so it would see the stale URL and revert the user's change.
-		untrack(() => {
-			if (currentSelection(monitorsManager.pollutant, monitorsDisplay.monitorsOn) !== selection) {
-				applyPollutantSelection(selection, { manager: monitorsManager, options: monitorsDisplay });
-			}
-		});
-	});
-
-	// ...and the reverse: reflect UI-driven changes back to the URL.
-	$effect(() => {
-		const selection = currentSelection(monitorsManager.pollutant, monitorsDisplay.monitorsOn);
-		if (selection && searchParams.get("pollutant") !== selection) {
-			searchParams.set("pollutant", selection);
-		}
-	});
+	// The toolbar's pollutant and the "pollutant" URL param follow each other.
+	syncPollutantUrl(route, { manager: monitorsManager, options: monitorsDisplay });
 
 	onMount(() => {
 		// Without saving, each mount opens on the default basemap; with it, on the one selected at
