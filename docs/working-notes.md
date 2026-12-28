@@ -44,6 +44,9 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
     npx vitest run --project browser
   ```
 
+- **Don't run the Chromium and WebKit specs at the same time from one checkout.** The container shares
+  the mounted `node_modules/.vite` cache. Run together on 2026-12-27, the Chromium run found no tests
+  and failed with "The iframe ... did not become ready within 60000ms"; alone it passed in 7 seconds.
 - **Wait for a transition to finish before measuring what it moves.** Under load, WebKit can hold
   a 200ms slide at its start for over a second (the narrow options panel stayed off-screen, failing
   `legend-stacking`). Await `el.getAnimations()`'s `finished` rather than lengthening a poll.
@@ -95,6 +98,25 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   and rewrites that `setOrigin` call to `window.location.origin` does both. Without it the page
   talks to whatever runs on :8000 (e.g. "Weather station data isn't available right now" when that
   server lacks the endpoints).
+
+- **A local server can hold very different data from production.** On 2026-12-27 it had 22 methane
+  sources, while production's older methane endpoint listed 727 (that one covers more than the
+  `recent/` endpoint the map uses).
+
+## The address and the router
+
+- **sv-router's `route.search` changes only when the router navigates.** `searchParams.set` doesn't
+  update it. Read `searchParams` for what the address says now.
+- **Reproduce Back with the real router.** `tests/browser/pollutant-url.test.ts` drives it with
+  `history.back()`; a mocked router can't show an entry that is added again.
+- **During Back, `location` changes at once, and the router's page only after the next one has
+  loaded.** Code that writes to the address in between writes to the other page's entry.
+
+## Releases
+
+- **npm can list the old version for several minutes after the publish run succeeds.** The run's
+  `+ @sjvair/monitor-map@<version>` line is the early proof. Check `npm view` before another repo
+  installs it.
 
 ## Saved settings
 
