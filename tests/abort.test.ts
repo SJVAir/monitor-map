@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { anySignal, untilAborted } from "../src/lib/abort";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { anySignal, untilAborted, withTimeLimit } from "../src/lib/abort";
 
 describe("anySignal", () => {
 	it("aborts with the reason of the input that aborts", () => {
@@ -61,5 +61,48 @@ describe("untilAborted", () => {
 		await expect(p).rejects.toBe("stop");
 		reject(new Error("late"));
 		await new Promise((r) => setTimeout(r, 10));
+	});
+});
+
+describe("withTimeLimit", () => {
+	beforeEach(() => void vi.useFakeTimers());
+	afterEach(() => void vi.useRealTimers());
+
+	const never = () => new Promise<number>(() => {});
+
+	it("rejects at the limit, even when the request ignores its signal", async () => {
+		let signal!: AbortSignal;
+		const result = withTimeLimit(1000, (s) => {
+			signal = s;
+			return never();
+		});
+		const outcome = vi.fn();
+		result.catch(outcome);
+
+		await vi.advanceTimersByTimeAsync(999);
+		expect(outcome).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(outcome).toHaveBeenCalledWith(expect.objectContaining({ name: "TimeoutError" }));
+		expect(signal.aborted).toBe(true);
+	});
+
+	it("passes a value through and leaves no timer behind", async () => {
+		await expect(withTimeLimit(1000, () => Promise.resolve(5))).resolves.toBe(5);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("passes a failure through and leaves no timer behind", async () => {
+		const error = new Error("500");
+		await expect(withTimeLimit(1000, () => Promise.reject(error))).rejects.toBe(error);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it("rejects with the caller's reason when the caller aborts first", async () => {
+		const caller = new AbortController();
+		const result = withTimeLimit(1000, never, caller.signal);
+		caller.abort("closed");
+		await expect(result).rejects.toBe("closed");
+		expect(vi.getTimerCount()).toBe(0);
 	});
 });

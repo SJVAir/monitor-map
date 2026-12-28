@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const getMonitorEntries = vi.hoisted(() => vi.fn());
 vi.mock("@sjvair/sdk", () => ({ getMonitorEntries }));
 
+import { CHART_TIME_LIMIT_MS } from "../../src/lib/abort";
 import { fetchChartData, type ChartMonitor } from "../../src/lib/data-chart/requests";
 
 const monitor = {
@@ -19,11 +20,25 @@ afterEach(() => {
 });
 
 describe("fetchChartData", () => {
-	it("passes the signal to the SDK", async () => {
-		getMonitorEntries.mockResolvedValue([]);
+	it("cancels the SDK's request when the caller aborts", async () => {
+		getMonitorEntries.mockReturnValue(new Promise(() => {}));
+		const controller = new AbortController();
+		const promise = fetchChartData(monitor, range, "pm25", { signal: controller.signal });
+		controller.abort("closed");
+		await expect(promise).rejects.toBe("closed");
+		expect(getMonitorEntries.mock.calls[0][1].signal.aborted).toBe(true);
+	});
+
+	it("rejects at the time limit without aborting the caller's signal", async () => {
+		vi.useFakeTimers();
+		getMonitorEntries.mockReturnValue(new Promise(() => {}));
 		const { signal } = new AbortController();
-		await fetchChartData(monitor, range, "pm25", { signal });
-		expect(getMonitorEntries.mock.calls[0][1]).toEqual({ signal });
+		const outcome = vi.fn();
+		fetchChartData(monitor, range, "pm25", { signal }).catch(outcome);
+		await vi.advanceTimersByTimeAsync(CHART_TIME_LIMIT_MS);
+		vi.useRealTimers();
+		expect(outcome).toHaveBeenCalledWith(expect.objectContaining({ name: "TimeoutError" }));
+		expect(signal.aborted).toBe(false);
 	});
 
 	it("rejects with the abort reason when cancelled, without logging", async () => {
@@ -42,11 +57,9 @@ describe("fetchChartData", () => {
 		expect(errorSpy).not.toHaveBeenCalled();
 	});
 
-	it("still resolves [] and logs on an ordinary failure", async () => {
-		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-		getMonitorEntries.mockRejectedValue(new Error("500"));
-		const { signal } = new AbortController();
-		await expect(fetchChartData(monitor, range, "pm25", { signal })).resolves.toEqual([]);
-		expect(errorSpy).toHaveBeenCalledTimes(1);
+	it("rejects on an ordinary failure", async () => {
+		const error = new Error("500");
+		getMonitorEntries.mockRejectedValue(error);
+		await expect(fetchChartData(monitor, range, "pm25")).rejects.toBe(error);
 	});
 });

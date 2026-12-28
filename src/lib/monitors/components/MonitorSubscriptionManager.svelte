@@ -24,6 +24,7 @@
 	let open = $state(false);
 	let loading = $state(false);
 	let saving = $state(false);
+	let saveFailed = $state(false);
 	let subscribedLevel: string | null = $state(null);
 
 	// The alert rows, in this order, from the PM2.5 scale; a key the scale lacks is skipped.
@@ -41,6 +42,7 @@
 		open = false;
 		subscribedLevel = null;
 		loadError = false;
+		saveFailed = false;
 		const controller = new AbortController();
 		const { signal } = controller;
 		loading = true;
@@ -64,6 +66,7 @@
 	async function handleLevelClick(level: string | null) {
 		if (saving || !level) return;
 		saving = true;
+		saveFailed = false;
 		const previous = subscribedLevel;
 		const apiToken = getApiToken();
 		try {
@@ -74,12 +77,14 @@
 				await subscribe({ monitorId, apiToken, level });
 				subscribedLevel = level;
 			}
-		} catch {
+		} catch (error) {
+			console.error("Could not save the subscription", error);
 			subscribedLevel = previous;
-			return;
+			saveFailed = true;
 		} finally {
 			saving = false;
 		}
+		// Closed after a failure too: the menu would cover the message.
 		open = false;
 	}
 </script>
@@ -96,7 +101,10 @@
 					: "border-blue-600 bg-blue-500 hover:bg-blue-600"
 			]}
 			disabled={loading}
-			onclick={() => (open = !open)}
+			onclick={() => {
+				open = !open;
+				saveFailed = false;
+			}}
 		>
 			{subscribedLevel ? "Manage Subscription" : "Subscribe to Alerts"}
 			<ChevronDownIcon
@@ -135,6 +143,11 @@
 					</button>
 				{/each}
 			</div>
+		{/if}
+		{#if saveFailed}
+			<p class="mt-2 text-center text-sm text-gray-700" role="alert">
+				Couldn't save your alert settings.
+			</p>
 		{/if}
 	</div>
 {/if}

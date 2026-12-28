@@ -1,4 +1,5 @@
 import { getMonitorDetails, type MonitorDetails } from "@sjvair/sdk";
+import { PANEL_TIME_LIMIT_MS, withTimeLimit } from "$lib/abort";
 
 export type MonitorDetailsStatus = "loading" | "ready" | "not-found" | "failed";
 
@@ -23,7 +24,7 @@ export class MonitorDetailsState {
 		this.status = "loading";
 
 		try {
-			const monitor = await getMonitorDetails(id, { signal });
+			const monitor = await fetchDetails(id, signal);
 			if (request !== this.#request) return;
 			this.monitor = monitor;
 			this.status = "ready";
@@ -45,7 +46,7 @@ export class MonitorDetailsState {
 		const { signal } = this.#restart();
 
 		try {
-			const monitor = await getMonitorDetails(this.#id, { signal });
+			const monitor = await fetchDetails(this.#id, signal);
 			if (request !== this.#request) return;
 			this.monitor = monitor;
 		} catch (error) {
@@ -62,6 +63,15 @@ export class MonitorDetailsState {
 	retry(): Promise<void> {
 		return this.#id === null ? Promise.resolve() : this.load(this.#id);
 	}
+}
+
+/** The time limit makes a request the server never answers a failed one. */
+function fetchDetails(id: string, signal: AbortSignal): Promise<MonitorDetails> {
+	return withTimeLimit(
+		PANEL_TIME_LIMIT_MS,
+		(limited) => getMonitorDetails(id, { signal: limited }),
+		signal
+	);
 }
 
 /**

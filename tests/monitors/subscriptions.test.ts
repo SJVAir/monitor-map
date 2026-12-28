@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PANEL_TIME_LIMIT_MS } from "$lib/abort";
 import { getApiToken, loadSubscriptionLevel } from "$lib/monitors/subscriptions.js";
 
 const account = vi.hoisted(() => ({ getSubscriptions: vi.fn() }));
@@ -43,7 +44,28 @@ describe("loadSubscriptionLevel", () => {
 			{ monitor: "m1", level: "unhealthy" }
 		]);
 		await expect(loadSubscriptionLevel("m1", { signal })).resolves.toBe("unhealthy");
-		expect(account.getSubscriptions).toHaveBeenCalledWith(undefined, { signal });
+		expect(account.getSubscriptions).toHaveBeenCalledWith(undefined, {
+			signal: expect.any(AbortSignal)
+		});
+	});
+
+	it("cancels the request when the caller aborts", async () => {
+		account.getSubscriptions.mockReturnValue(new Promise(() => {}));
+		const controller = new AbortController();
+		const promise = loadSubscriptionLevel("m1", { signal: controller.signal });
+		controller.abort("closed");
+		await expect(promise).rejects.toBe("closed");
+		expect(account.getSubscriptions.mock.calls[0][1].signal.aborted).toBe(true);
+	});
+
+	it("rejects at the time limit", async () => {
+		vi.useFakeTimers();
+		account.getSubscriptions.mockReturnValue(new Promise(() => {}));
+		const outcome = vi.fn();
+		loadSubscriptionLevel("m1").catch(outcome);
+		await vi.advanceTimersByTimeAsync(PANEL_TIME_LIMIT_MS);
+		vi.useRealTimers();
+		expect(outcome).toHaveBeenCalledWith(expect.objectContaining({ name: "TimeoutError" }));
 	});
 
 	it("returns null when no subscription matches", async () => {

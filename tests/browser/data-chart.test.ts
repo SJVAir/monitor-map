@@ -71,7 +71,7 @@ afterEach(() => {
 
 describe("DataChart", () => {
 	it.each([
-		["resolves empty (a failed request)", () => Promise.resolve([] as uPlot.AlignedData)],
+		["finds no readings", () => Promise.resolve([[], []] as uPlot.AlignedData)],
 		["rejects", () => Promise.reject(new Error("network"))]
 	])(
 		"clears the spinner when a refresh supersedes a range change and %s",
@@ -122,5 +122,42 @@ describe("DataChart", () => {
 
 		expect(uPlotMock).toHaveBeenCalledTimes(builds);
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("says so when the chart can't be loaded, and loads on Try again", async () => {
+		const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+		fetchMock.mockRejectedValueOnce(new DOMException("No answer", "TimeoutError"));
+		const screen = await render(DataChart, { monitor: monitor(), pollutant: "pm25" });
+
+		await expect.element(screen.getByText("Couldn't load the chart.")).toBeVisible();
+		await expect.element(screen.getByText(/No Data Available/)).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/Loading Data/)).not.toBeInTheDocument();
+
+		fetchMock.mockResolvedValue(DATA);
+		await screen.getByRole("button", { name: "Try again" }).click();
+		await expect.element(screen.getByRole("heading", { name: "PM2.5 Readings" })).toBeVisible();
+		await expect.element(screen.getByText("Couldn't load the chart.")).not.toBeInTheDocument();
+		errors.mockRestore();
+	});
+
+	it("still says there is no data for an empty range", async () => {
+		fetchMock.mockResolvedValue([[], []]);
+		const screen = await render(DataChart, { monitor: monitor(), pollutant: "pm25" });
+		await expect.element(screen.getByText(/No Data Available/)).toBeVisible();
+	});
+
+	it("keeps the chart on screen when a refresh fails", async () => {
+		const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+		fetchMock.mockResolvedValueOnce(DATA);
+		const screen = await render(DataChart, { monitor: monitor(), pollutant: "pm25" });
+		await expect.element(screen.getByRole("heading", { name: "PM2.5 Readings" })).toBeVisible();
+
+		fetchMock.mockRejectedValueOnce(new Error("500"));
+		await screen.rerender({ refreshTick: 1 });
+		await vi.waitFor(() => expect(errors).toHaveBeenCalled());
+
+		await expect.element(screen.getByRole("heading", { name: "PM2.5 Readings" })).toBeVisible();
+		await expect.element(screen.getByText("Couldn't load the chart.")).not.toBeInTheDocument();
+		errors.mockRestore();
 	});
 });
