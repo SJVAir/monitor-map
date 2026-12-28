@@ -215,7 +215,8 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   `AbortController`, and a superseded call **resolves quietly**.
 - **Time limits:** the panel's monitor and alert settings (15 seconds) and the chart (30) load through
   `withTimeLimit`, which rejects with a `TimeoutError` and never aborts the caller's own signal, so an
-  aborted signal still means "replaced or closed".
+  aborted signal still means "replaced or closed". The map's first load is limited by map-sdk's
+  monitors store (45 seconds a request), whose error the load screen shows.
 - **A caller's signal** that aborts **rejects** with its reason. For the shared `init()` it ends only
   that caller's wait. The run stops only when every caller passed a signal and all of them aborted.
 - `src/lib/abort.ts` has the helpers: `anySignal` (call its `dispose()`), `untilAborted` and

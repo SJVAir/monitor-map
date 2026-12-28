@@ -19,11 +19,6 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
   Android's does. **Why deferred:** the mobile app has no such links. **Revisit if** a Capacitor host
   adds plain links to its own pages.
 
-- **The load screen can stay up forever with no message.** _Deferred 2026-12-27 (5.5.1, the user)._
-  map-sdk's monitors store waits for the metadata, the monitor list and the readings with no time
-  limit, so if any of them hangs, `init()` never settles and the load screen stays, over the panel
-  too. **Why deferred:** the wait is in map-sdk, so the limit belongs there. **Revisit when** a map-sdk
-  release adds one: check that the load screen then shows its error and Try again.
 - **Saving an alert that never gets an answer shows nothing.** _Deferred 2026-12-27 (5.5.1, the
   user)._ A save that fails says so, but one that hangs leaves the alert menu waiting. **Why
   deferred:** the server may have accepted it, so a time limit can't say it failed; it would have to
