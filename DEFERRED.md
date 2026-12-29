@@ -25,6 +25,18 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
   would lose the person's choice if the 404 was temporary. **Revisit when** MapTiler retires a basemap
   the map offers.
 
+- **The "Couldn't load the map." message covers part of the open legend's header.** _Deferred
+  2026-12-29 (the user), from the mobile app's iOS test of 5.5.2._ `MapShell` centers the message in
+  the map with no allowance for the legend, so on a phone it can sit on the legend's collapse arrow.
+  **Why deferred:** it shows only while the map has no basemap, and Try again clears it. **Fix with**
+  the next change to the map's loading or its legend.
+- **A basemap that failed to load offline stays saved after the menu goes back to the old one.**
+  _Deferred 2026-12-29 (the user), from the mobile app's iOS test of 5.5.2._ Choose Dark offline: the
+  menu returns to Default, but tapping Default does nothing, because it is already selected (map-sdk's
+  `OptionRows` is a radio list). The entry keeps Dark, and the next launch tries it again. Not saving
+  a fallback is deliberate (saved settings spec, 2026-12-15). **Why deferred:** it's rare, and Try
+  again loads the old basemap. **Fix with** the next change to the map's loading or saved settings.
+
 - **Saving an alert that never gets an answer shows nothing.** _Deferred 2026-12-27 (5.5.1, the
   user)._ A save that fails says so, but one that hangs leaves the alert menu waiting. **Why
   deferred:** the server may have accepted it, so a time limit can't say it failed; it would have to

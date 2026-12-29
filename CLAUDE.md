@@ -18,7 +18,8 @@ work around it here with CSS overrides or their internals.
 ## Rules
 
 - **Treat `main` as production.** Work on a branch, and merge only through a GitHub PR with the user's
-  explicit yes for that PR.
+  explicit yes for that PR. A docs-only change needs no PR: commit it on `main` and push (the user,
+  2026-12-29).
 - **Never publish without the user's explicit yes for that specific release.** Creating a GitHub
   release, running `npm publish` and starting `release-package.yml` by hand all publish to npm. One
   yes never carries over to the next release, even later in the same session or as the natural next
