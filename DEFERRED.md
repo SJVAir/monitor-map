@@ -36,6 +36,11 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
   `OptionRows` is a radio list). The entry keeps Dark, and the next launch tries it again. Not saving
   a fallback is deliberate (saved settings spec, 2026-12-15). **Why deferred:** it's rare, and Try
   again loads the old basemap. **Fix with** the next change to the map's loading or saved settings.
+- **Fires and Smoke stay unavailable after the map was opened offline.** _Deferred 2026-12-29 (the
+  user), from the mobile app's iOS test of 5.5.2._ The main Try again reloads the monitors and the
+  basemap, but not these two: map-sdk loads them once, with no polling, so they wait for their own Try
+  again in the legend (still unavailable after 3 minutes online). It could retry them too.
+  **Why deferred:** the legend says so and offers the way out. **Fix with** the two entries above.
 
 - **Saving an alert that never gets an answer shows nothing.** _Deferred 2026-12-27 (5.5.1, the
   user)._ A save that fails says so, but one that hangs leaves the alert menu waiting. **Why
