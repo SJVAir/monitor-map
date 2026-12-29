@@ -6,7 +6,9 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	syncPollutantUrl(router.current!.route, { manager: fakeMap, options: fakeMap });
+	syncPollutantUrl(router.current!.route, { manager: fakeMap, options: fakeMap }, (selection) =>
+		fakeMap.steps.push(selection)
+	);
 </script>
 
 <p>Map</p>

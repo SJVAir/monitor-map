@@ -136,7 +136,7 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
   it: None sets `monitorsDisplay.monitorsOn` to false. `syncPollutantUrl`
   (`src/lib/options/pollutant-url.svelte.ts`) keeps `?pollutant=` in step in both directions: a change
   adds a history entry, and filling in an address without a known pollutant replaces it, so Back can
-  leave the map.
+  leave the map. Back and Forward go through the toolbar's `onchange`, so they are saved; a link isn't.
 - **Groups:** `buildToolbar` (`src/lib/options/toolbar-groups.ts`) combines map-sdk's presets with
   monitor-map's own rows, EV Chargers and Wind, whose defaults sit beside them. Layers holds
   map-sdk's Fire & Smoke, Methane Plumes, Pesticide Sprays and Weather Stations rows, then EV
@@ -216,7 +216,9 @@ In `client`, Svelte is inlined: after `vi.resetModules()`, take `flushSync` from
 - **Time limits:** the panel's monitor and alert settings (15 seconds) and the chart (30) load through
   `withTimeLimit`, which rejects with a `TimeoutError` and never aborts the caller's own signal, so an
   aborted signal still means "replaced or closed". The map's first load is limited by map-sdk's
-  monitors store (45 seconds a request), whose error the load screen shows.
+  monitors store and basemap (45 seconds a request). The load screen shows either's error, and Try
+  again reloads only what failed (`src/lib/map/opening-load.ts`). The load screen shows once per page
+  load; after that `MapShell` says over the map that the basemap failed.
 - **A caller's signal** that aborts **rejects** with its reason. For the shared `init()` it ends only
   that caller's wait. The run stops only when every caller passed a signal and all of them aborted.
 - `src/lib/abort.ts` has the helpers: `anySignal` (call its `dispose()`), `untilAborted` and

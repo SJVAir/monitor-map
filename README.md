@@ -184,7 +184,8 @@ first and pass the in-memory object.
   one clusters switch sets every layer's, and EV Chargers' switch sets both levels. The entry is
   saved in the new form once the map's metadata loads.
 - **The URL decides what the page opens with.** `?pollutant=` wins over a saved pollutant when the
-  page loads.
+  page loads, and a link saves nothing. Going Back or Forward to another pollutant with the map open
+  does save it.
 - **Reset clears.** The Reset row in the Settings group puts the defaults back and clears the
   saved settings. A signed-in person's Reset leaves an empty entry, so their signed-out settings
   aren't copied back in.

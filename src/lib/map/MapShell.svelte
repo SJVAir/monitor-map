@@ -13,7 +13,9 @@
 		ready: boolean;
 		/**
 		 * Rendered on the load screen, under the logo, for as long as the load screen is up.
-		 * Render it only when the caller's initial load failed (e.g. a message and a retry).
+		 * Render it only when something the load screen waits for failed (e.g. a message and a
+		 * retry): the caller's own data, or the map's first basemap (`map.basemap.failed`). Once the
+		 * load screen is gone, the shell itself shows a failed basemap, over the map.
 		 */
 		loadError?: Snippet;
 		/** True when the routed detail panel (`children`) should be visible */
@@ -56,7 +58,11 @@
 </script>
 
 <script lang="ts">
-	import LoadScreen, { disable as disableLoadScreen } from "$lib/LoadScreen.svelte";
+	import LoadScreen, {
+		disable as disableLoadScreen,
+		loadScreenState
+	} from "$lib/LoadScreen.svelte";
+	import LoadError from "$lib/LoadError.svelte";
 	import { untrack } from "svelte";
 	import { MapView } from "@sjvair/map-sdk";
 	import { escapesMap } from "$lib/map/escape-hatch";
@@ -130,7 +136,7 @@
 			tooltip="pointer"
 			class="h-full w-full"
 			{toolbar}
-			{overlays}
+			overlays={mapOverlays}
 		/>
 	</div>
 	<div
@@ -151,3 +157,21 @@
 		</div>
 	</div>
 </div>
+
+{#snippet mapOverlays()}
+	{@render overlays?.()}
+	<!-- The load screen shows only the first time a page opens the map. Later, a map left without a
+	     basemap would be blank. No z-index, so the toolbar and its menus stay above this. -->
+	{#if map.basemap.failed && !loadScreenState.enabled}
+		<div
+			class="pointer-events-none absolute inset-x-0 top-[var(--mapsdk-toolbar-height,0px)] bottom-0 flex items-center justify-center p-4"
+		>
+			<div class="pointer-events-auto rounded-md bg-white p-4 shadow">
+				<LoadError
+					message="Couldn't load the map."
+					onretry={() => map.basemap.select(map.basemap.current)}
+				/>
+			</div>
+		</div>
+	{/if}
+{/snippet}

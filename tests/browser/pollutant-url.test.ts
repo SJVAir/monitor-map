@@ -131,4 +131,71 @@ describe("syncPollutantUrl with the real router", () => {
 		releaseSlowPage();
 		await settlesOn("/slow");
 	});
+
+	it("reports Back and Forward that change the pollutant, None included", async () => {
+		await openMapFromMyAir();
+		fakeMap.setPollutant("o3");
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		fakeMap.monitorsOn = false;
+		await settlesOn("/monitor-map/?pollutant=none", "none");
+		expect(fakeMap.steps).toEqual([]);
+		history.back();
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		history.forward();
+		await settlesOn("/monitor-map/?pollutant=none", "none");
+		history.go(-2);
+		await settlesOn("/monitor-map/?pollutant=pm25", "pm25");
+		expect(fakeMap.steps).toEqual(["o3", "none", "pm25"]);
+		history.back();
+		await settlesOn("/my-air");
+		expect(fakeMap.steps).toEqual(["o3", "none", "pm25"]);
+	});
+
+	it("reports nothing for a link, nor for Back when the pollutant stays", async () => {
+		await openMapFromMyAir();
+		// A link to another pollutant, followed with the map open.
+		await router.current!.navigate("/monitor-map/", { search: "pollutant=o3" } as never);
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		await router.current!.navigate("/monitor-map/monitor/:id", {
+			params: { id: "a" },
+			search: "pollutant=o3"
+		} as never);
+		await settlesOn("/monitor-map/monitor/a?pollutant=o3", "o3");
+		history.back();
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		// Another link, right after a Back that changed nothing.
+		await router.current!.navigate("/monitor-map/", { search: "pollutant=pm25" } as never);
+		await settlesOn("/monitor-map/?pollutant=pm25", "pm25");
+		expect(fakeMap.steps).toEqual([]);
+	});
+
+	it("reports nothing for a link followed before Back's page has loaded", async () => {
+		const gate = new Promise<void>((resolve) => (releaseSlowPage = resolve));
+		slowPage.load = async () => {
+			await gate;
+			return { default: PollutantUrlPage };
+		};
+		await open("/monitor-map/");
+		history.replaceState(null, "", "/slow?pollutant=o3");
+		await router.current!.navigate("/monitor-map/");
+		fakeMap.loaded("pm25");
+		await settlesOn("/monitor-map/?pollutant=pm25", "pm25");
+		history.back();
+		await settlesOn("/slow?pollutant=o3", "pm25");
+		await router.current!.navigate("/monitor-map/", { search: "pollutant=o3" } as never);
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		expect(fakeMap.steps).toEqual([]);
+	});
+
+	it("reports nothing when Back opens the map again from another page", async () => {
+		await openMapFromMyAir();
+		fakeMap.setPollutant("o3");
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		await router.current!.navigate("/my-air");
+		await settlesOn("/my-air");
+		fakeMap.setPollutant("pm25");
+		history.back();
+		await settlesOn("/monitor-map/?pollutant=o3", "o3");
+		expect(fakeMap.steps).toEqual([]);
+	});
 });

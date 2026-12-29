@@ -57,6 +57,14 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **WebKit lacks some Chromium DOM APIs.** `Element.moveBefore` broke the monitor chart there
   (#143). Test for the API and keep a fallback.
 
+## Loading and failing
+
+- **The load screen shows once per page load.** `disable()` sets module state and nothing turns it
+  back on, so a map opened again in the same page has none. What can fail later needs its own place
+  on the map.
+- **To fail the basemap in a browser spec,** give `createMap` a style URL of your own and mock
+  `fetch` for it (`tests/browser/basemap-failure.test.ts`). The map is real and needs no key.
+
 ## Phones and popups
 
 - **In a Playwright phone test, do every step with `tap()`.** One `click()` leaves an emulated mouse
@@ -112,6 +120,12 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
 - **During Back, `location` changes at once, and the router's page only after the next one has
   loaded.** Code that writes to the address in between writes to the other page's entry.
 
+- **Only Back and Forward fire `popstate`;** a link or `searchParams.set` doesn't. That is how
+  `syncPollutantUrl` tells a step from a link.
+- **`popstate` listeners run in the order they were added, even with `capture`.** Seen in Chromium,
+  2026-12-29. The router's comes first, and effects can run before the next listener does, so decide
+  in a later task (`setTimeout`), when both have run.
+
 ## Releases
 
 - **npm can list the old version for several minutes after the publish run succeeds.** The run's
@@ -130,8 +144,8 @@ the next person too. map-sdk's `docs/working-notes.md` covers the map library it
   `rerender` changes only the ones read through getters (`metaLoaded`, `initialized`).
 - **map-sdk's `action` row doesn't go through `OptionsToolbar`'s `onchange`.** The harness's
   `onchanged` spy is how a spec tells monitor-map's Reset from map-sdk's.
-- **A URL-driven pollutant change saves nothing.** So the entry isn't always the latest choice,
-  and a remount must not re-read it (`mountSelection`).
+- **A pollutant from a link saves nothing; one from Back or Forward with the map open is saved.** So
+  the entry isn't always what the map shows, and a remount must not re-read it (`mountSelection`).
 - **Select a remount's basemap during setup, not in `onMount`.** MapView creates the GL map in its
   own effect, which runs before the parent's `onMount`, with the style of `basemap.current`; a
   later select loads a second style over the default. Before the GL map is attached, `select` only
