@@ -19,6 +19,12 @@ Entries up to 2026-11-25 were kept in data-dashboard's `DEFERRED.md` and moved h
   Android's does. **Why deferred:** the mobile app has no such links. **Revisit if** a Capacitor host
   adds plain links to its own pages.
 
+- **A saved basemap that MapTiler has removed stays saved.** _Deferred 2026-12-29 (5.5.2, the user)._
+  The map and the toolbar show the default one, but the entry keeps the old id, so each opening asks
+  for it and falls back again. **Why deferred:** it costs one failed request, and replacing the entry
+  would lose the person's choice if the 404 was temporary. **Revisit when** MapTiler retires a basemap
+  the map offers.
+
 - **Saving an alert that never gets an answer shows nothing.** _Deferred 2026-12-27 (5.5.1, the
   user)._ A save that fails says so, but one that hangs leaves the alert menu waiting. **Why
   deferred:** the server may have accepted it, so a time limit can't say it failed; it would have to

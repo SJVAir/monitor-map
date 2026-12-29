@@ -42,9 +42,9 @@
 	import { mapPopups } from "$lib/map/map-popup.svelte.js";
 	import MapShell from "$lib/map/MapShell.svelte";
 	import { createLiveMap } from "$lib/map/live-map.svelte.js";
+	import { openingError, retryOpening } from "$lib/map/opening-load";
 	import { syncPlugins } from "$lib/map/sync-plugins.svelte.js";
 	import LoadError from "$lib/LoadError.svelte";
-	import { retryMonitorsLoad } from "$lib/monitors/retry-load.js";
 	import { monitorsManager } from "$lib/monitors/monitors.svelte.js";
 	import { filteredMonitors } from "$lib/monitors/filtered-source.svelte.js";
 	import LegendOverlay from "$lib/legend/LegendOverlay.svelte";
@@ -162,16 +162,14 @@
 		monitorsDisplay.monitorsOn = false;
 	}
 
-	// The load screen stays up until the monitors load, so a failure has to be shown on it.
-	const loadFailed = $derived(monitorsStore.dataSource.status.state === "error");
+	// The load screen stays up until the monitors and the basemap load, so a failure of either has
+	// to be shown on it.
+	const opening = { monitors: monitorsStore, basemap: map.basemap };
+	const loadFailure = $derived(openingError(opening));
 
-	function loadMonitors(pollutant = mountSelection(route.search.pollutant, saved, appliedKey)) {
-		// A rejected init() can be retried: a later call starts a fresh run.
-		// "none" loads the default pollutant (init() ignores it).
-		monitorsManager.init(pollutant).catch((error) => console.error(error));
-	}
-
-	loadMonitors(startPollutant);
+	// "none" loads the default pollutant (init() ignores it). A failure shows on the load screen,
+	// whose Try again repeats this call.
+	monitorsManager.init(startPollutant).catch((error) => console.error(error));
 
 	const panelOpen = $derived(route.pathname.startsWith(`${basePath}/monitor/`));
 	const selectedId = $derived(panelOpen ? route.params.id : undefined);
@@ -274,8 +272,11 @@
 		"weather-stations": () => mapWeatherStationsPlugin(weatherStationsStore.dataSource)
 	});
 
-	// The toolbar's pollutant and the "pollutant" URL param follow each other.
-	syncPollutantUrl(route, { manager: monitorsManager, options: monitorsDisplay });
+	// The toolbar's pollutant and the "pollutant" URL param follow each other. Back and Forward count
+	// as the person's own change, so they go through the toolbar, which saves it.
+	syncPollutantUrl(route, { manager: monitorsManager, options: monitorsDisplay }, (pollutant) =>
+		toolbarOptions.onchange({ ...toolbarOptions.values, pollutant }, ["pollutant"])
+	);
 
 	onMount(() => {
 		// Without saving, each mount opens on the default basemap; with it, on the one selected at
@@ -344,11 +345,8 @@
 	{basePath}
 >
 	{#snippet loadError()}
-		{#if loadFailed}
-			<LoadError
-				message="Couldn't load air monitors."
-				onretry={() => retryMonitorsLoad(monitorsStore, () => loadMonitors())}
-			/>
+		{#if loadFailure}
+			<LoadError message={loadFailure} onretry={() => retryOpening(opening)} />
 		{/if}
 	{/snippet}
 	{#snippet toolbar()}
